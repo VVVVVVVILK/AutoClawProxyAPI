@@ -1,0 +1,3112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoClaw2API · ~/gateway 控制台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#0c1210;
+  --panel:#0f1714;
+  --panel2:#121e19;
+  --border:#1f3329;
+  --dash:#253d31;
+  --green:#3ddc84;
+  --green-dark:#2aa866;
+  --green-deep:#1f8a52;
+  --dim:#5a7a68;
+  --amber:#ffc857;
+  --cyan:#4dd0e1;
+  --red:#ff6b6b;
+  --txt:#c9e4d4;
+  --scroll-track:#080e0c;
+  --scroll-thumb:#1f3b2e;
+  --scroll-thumb-hover:#3ddc84;
+}
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  scrollbar-width:thin;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+}
+*::-webkit-scrollbar{width:7px;height:7px}
+*::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:4px}
+*::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:4px;border:1px solid var(--border)}
+*::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)}
+*::-webkit-scrollbar-corner{background:var(--scroll-track)}
+
+html{scroll-behavior:smooth;background:var(--bg)}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:"JetBrains Mono","Noto Sans SC",Consolas,"Courier New",monospace;
+  font-size:13.5px;
+  line-height:1.68;
+  overflow-x:hidden;
+}
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:999;
+  opacity:.04;
+  background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px);
+}
+::selection{background:var(--green);color:var(--bg)}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.wrap{max-width:1220px;margin:20px auto;padding:0 14px}
+.term{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 24px 70px rgba(0,0,0,.58);
+  overflow:hidden;
+}
+.titlebar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 16px;
+  background:#101b16;
+  border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.titlebar .t{margin-left:8px;color:var(--dim);font-size:12.5px}
+.titlebar .right{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px;flex-wrap:wrap}
+.theme-pills{display:inline-flex;gap:5px}
+.theme-pill{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--dim);
+  font-family:inherit;
+  font-size:11px;
+  padding:2px 8px;
+  border-radius:4px;
+  cursor:pointer;
+}
+.theme-pill.active,.theme-pill:hover{border-color:var(--green);color:var(--green)}
+
+.screen{padding:18px 24px 26px;min-height:74vh}
+.ln{margin-bottom:4px;white-space:pre-wrap;word-break:break-word}
+.ps{color:var(--green);font-weight:700}
+.path{color:var(--cyan)}
+.cmd{color:#fff}
+.dim{color:var(--dim)}
+.ok{color:var(--green)}
+.warn{color:var(--amber)}
+.err{color:var(--red)}
+.hl{color:var(--amber)}
+
+/* 响应式纯矢量终端大字 Banner：无错位、绝不出现横向滚动条 */
+.banner-box{
+  margin:10px 0 14px;
+  overflow:hidden;
+  width:100%;
+}
+.banner-svg{
+  display:block;
+  width:100%;
+  max-width:760px;
+  height:auto;
+  filter:drop-shadow(0 0 10px rgba(61,220,132,.32));
+}
+.banner-svg .fg{fill:var(--green)}
+.banner-svg .sh{fill:var(--green-deep);opacity:.55}
+
+/* 顶部终端标签导航 */
+.nav{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:10px 0 18px;
+  padding-bottom:12px;
+  border-bottom:1px dashed var(--dash);
+}
+.nav button{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--txt);
+  font-family:inherit;
+  font-size:12.5px;
+  padding:6px 12px;
+  border-radius:5px;
+  cursor:pointer;
+  transition:.15s;
+}
+.nav button:hover{border-color:var(--green);color:var(--green)}
+.nav button.active{
+  background:rgba(61,220,132,.13);
+  border-color:var(--green);
+  color:var(--green);
+  font-weight:700;
+}
+.nav .spacer{flex:1}
+
+/* 面板与统计卡片 */
+.panel-section{display:none}
+.panel-section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0 18px}
+.card{
+  background:var(--panel2);
+  border:1px dashed var(--dash);
+  border-radius:6px;
+  padding:12px 14px;
+}
+.card .k{color:var(--dim);font-size:12px;margin-bottom:4px}
+.card .v{font-size:20px;font-weight:700;color:var(--green)}
+.card .sub{font-size:11.5px;color:var(--dim);margin-top:4px}
+
+.box{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:14px 16px;
+  margin:12px 0;
+}
+.box-title{
+  color:var(--amber);
+  font-weight:700;
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+/* 按钮与表单 */
+.btn{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--txt);
+  font-family:inherit;
+  font-size:12.5px;
+  padding:5px 11px;
+  border-radius:4px;
+  cursor:pointer;
+  transition:.15s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn.primary{
+  background:rgba(61,220,132,.14);
+  border-color:var(--green);
+  color:var(--green);
+  font-weight:700;
+}
+.btn.primary:hover{background:var(--green);color:#08130d}
+.btn.warn{border-color:rgba(255,200,87,.5);color:var(--amber)}
+.btn.warn:hover{background:rgba(255,200,87,.14)}
+.btn.danger{border-color:rgba(255,107,107,.5);color:var(--red)}
+.btn.danger:hover{background:rgba(255,107,107,.16)}
+.btn.sm{padding:3px 8px;font-size:11.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type="text"],input[type="password"],input[type="number"],input[type="time"],select,textarea{
+  background:#0a100e;
+  border:1px solid var(--border);
+  color:#e5f7ed;
+  font-family:inherit;
+  font-size:12.5px;
+  padding:6px 10px;
+  border-radius:4px;
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+textarea{width:100%;min-height:110px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{color:var(--amber);font-size:12px;font-weight:700}
+
+/* 虚线边框数据表 */
+.table-wrap{overflow-x:auto}
+table.data{border-collapse:collapse;width:100%;font-size:12.5px;margin:4px 0}
+table.data th{
+  color:var(--amber);
+  text-align:left;
+  border-bottom:1px dashed var(--dash);
+  padding:7px 10px 7px 0;
+  font-weight:700;
+  white-space:nowrap;
+}
+table.data td{
+  padding:7px 10px 7px 0;
+  border-bottom:1px dashed #1b2d24;
+  vertical-align:middle;
+}
+.st-online{color:var(--green);font-weight:700}
+.st-cooldown{color:var(--amber);font-weight:700}
+.st-disabled{color:var(--dim)}
+.st-dead{color:var(--red);font-weight:700}
+.badge{
+  display:inline-block;
+  font-size:11px;
+  padding:1px 6px;
+  border-radius:3px;
+  border:1px solid var(--border);
+  color:var(--cyan);
+}
+.badge.cn{color:var(--green);border-color:rgba(61,220,132,.4)}
+.badge.global{color:var(--cyan);border-color:rgba(77,208,225,.4)}
+.badge.alias{color:var(--amber);border-color:rgba(255,200,87,.4)}
+.mono-key{
+  background:#090e0c;
+  border:1px dashed var(--dash);
+  padding:2px 7px;
+  border-radius:4px;
+  color:var(--green);
+  font-size:12px;
+  user-select:all;
+}
+
+pre.code{
+  background:#090e0c;
+  border:1px dashed var(--dash);
+  border-radius:5px;
+  padding:10px 12px;
+  overflow-x:auto;
+  font-size:12px;
+  color:#c9e4d4;
+  line-height:1.55;
+}
+.log-box{
+  background:#080d0b;
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:10px 12px;
+  max-height:360px;
+  overflow-y:auto;
+  font-size:12px;
+  line-height:1.55;
+}
+.log-line{white-space:pre-wrap;word-break:break-all;margin-bottom:2px}
+.log-INFO{color:var(--txt)}
+.log-DEBUG{color:var(--dim)}
+.log-WARN{color:var(--amber)}
+.log-ERROR{color:var(--red)}
+
+/* 底部交互命令行 */
+.cli-shell{
+  margin-top:22px;
+  padding-top:14px;
+  border-top:1px dashed var(--dash);
+}
+#cliHistory{max-height:230px;overflow-y:auto;margin-bottom:8px}
+.inputline{display:flex;align-items:center}
+.inputline input{
+  flex:1;
+  background:transparent;
+  border:none;
+  outline:none;
+  color:#fff;
+  font-family:inherit;
+  font-size:13.5px;
+  padding:4px 0;
+  caret-color:var(--green);
+}
+.help-grid{display:grid;grid-template-columns:120px 1fr;gap:2px 14px;margin:4px 0}
+.help-grid b{color:var(--amber)}
+
+.statusbar{
+  display:flex;
+  align-items:center;
+  background:var(--green);
+  color:#08130d;
+  font-weight:700;
+  font-size:12px;
+  flex-wrap:wrap;
+}
+.statusbar span{padding:5px 12px}
+.statusbar .mode{background:var(--green-dark)}
+.statusbar .right{margin-left:auto;background:var(--green-deep)}
+
+footer{
+  max-width:1220px;
+  margin:14px auto 30px;
+  padding:0 14px;
+  color:var(--dim);
+  font-size:12px;
+  text-align:center;
+}
+
+/* 弹窗与认证门禁遮罩 */
+.modal-mask{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.74);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:200;
+  padding:16px;
+}
+.modal-mask.open{display:flex}
+.modal{
+  width:100%;
+  max-width:660px;
+  max-height:90vh;
+  overflow-y:auto;
+  background:var(--panel);
+  border:1px solid var(--green);
+  border-radius:8px;
+  box-shadow:0 18px 60px rgba(0,0,0,.72);
+  padding:18px 20px;
+}
+.modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px dashed var(--dash);
+  padding-bottom:10px;
+  margin-bottom:14px;
+}
+.modal-head h3{color:var(--green);font-size:15px}
+.tabs-sm{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs-sm button{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--txt);
+  font-family:inherit;
+  font-size:12px;
+  padding:5px 10px;
+  border-radius:4px;
+  cursor:pointer;
+}
+.tabs-sm button.active{border-color:var(--green);color:var(--green);font-weight:700}
+
+/* 首次初始化面板密码 / 登录门禁 */
+.auth-gate{
+  position:fixed;
+  inset:0;
+  background:rgba(8,13,11,.94);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:400;
+  padding:16px;
+}
+.auth-gate.open{display:flex}
+.auth-card{
+  width:100%;
+  max-width:460px;
+  background:var(--panel);
+  border:1px solid var(--green);
+  border-radius:10px;
+  box-shadow:0 24px 70px rgba(0,0,0,.75);
+  overflow:hidden;
+}
+.auth-card-body{padding:20px 22px 24px}
+
+.toast{
+  position:fixed;
+  right:18px;
+  bottom:22px;
+  background:#101d17;
+  border:1px solid var(--green);
+  color:var(--txt);
+  padding:10px 14px;
+  border-radius:6px;
+  font-size:12.5px;
+  z-index:600;
+  display:none;
+  max-width:440px;
+  box-shadow:0 10px 30px rgba(0,0,0,.55);
+}
+.toast.show{display:block}
+.toast.error{border-color:var(--red);color:var(--red)}
+
+@media(max-width:680px){
+  .screen{padding:14px 12px 20px}
+  .titlebar .right{width:100%;margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<!-- 面板密码首次初始化向导 / 登录认证门禁 -->
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <div class="titlebar">
+      <span class="dot" style="background:#ff5f56"></span>
+      <span class="dot" style="background:#ffbd2e"></span>
+      <span class="dot" style="background:#27c93f"></span>
+      <span class="t" id="authGateTitle">autoclaw2api: ~/auth — 面板登录</span>
+    </div>
+    <div class="auth-card-body">
+      <div class="ln" style="margin-bottom:12px"><span class="ps">vilk@autoclaw2api</span> <span class="path">~/autoclaw2api</span> $ <span class="cmd" id="authGateCmd">./auth --login</span></div>
+
+      <!-- 首次设置面板密码向导 -->
+      <div id="authSetupPane" style="display:none">
+        <div class="ln ok" style="margin-bottom:8px">欢迎使用 AutoClaw2API！检测到尚未设置面板登录密码。</div>
+        <div class="ln dim" style="margin-bottom:14px">面板密码仅用于保护本 Web 控制台，与网关调用所需的 API Key（vKey-）完全独立。</div>
+        <div class="field" style="margin-bottom:10px">
+          <label>设置面板密码（至少 4 位）</label>
+          <input type="password" id="setupPass1" placeholder="请输入新的面板登录密码">
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label>确认面板密码</label>
+          <input type="password" id="setupPass2" placeholder="请再次输入面板登录密码">
+        </div>
+        <div class="ln err" id="setupErr" style="margin-bottom:8px"></div>
+        <button class="btn primary" style="width:100%;padding:8px" onclick="submitPanelSetup()">完成初始化并进入控制台</button>
+      </div>
+
+      <!-- 常规面板密码登录 -->
+      <div id="authLoginPane" style="display:none">
+        <div class="ln dim" style="margin-bottom:14px">请输入面板登录密码以进入管理控制台：</div>
+        <div class="field" style="margin-bottom:14px">
+          <label>面板密码</label>
+          <input type="password" id="loginPass" placeholder="请输入面板密码" onkeydown="if(event.key==='Enter')submitPanelLogin()">
+        </div>
+        <div class="ln err" id="loginErr" style="margin-bottom:8px"></div>
+        <button class="btn primary" style="width:100%;padding:8px" onclick="submitPanelLogin()">验证并登录控制台</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="term">
+    <div class="titlebar">
+      <span class="dot" style="background:#ff5f56"></span>
+      <span class="dot" style="background:#ffbd2e"></span>
+      <span class="dot" style="background:#27c93f"></span>
+      <span class="t">autoclaw2api: ~/gateway — zsh</span>
+      <div class="right">
+        <span id="hdrVersion">v1.1.0</span>
+        <div class="theme-pills">
+          <button class="theme-pill active" data-theme="green" onclick="applyTheme('green')">green</button>
+          <button class="theme-pill" data-theme="amber" onclick="applyTheme('amber')">amber</button>
+          <button class="theme-pill" data-theme="cyan" onclick="applyTheme('cyan')">cyan</button>
+        </div>
+        <button class="btn sm danger" onclick="logoutPanel()">退出登录</button>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="ln"><span class="ps">vilk@autoclaw2api</span> <span class="path">~/autoclaw2api</span> $ <span class="cmd">./autoclaw2api --console</span></div>
+
+      <!-- 响应式矢量终端大字 AUTOCLAW 2API（永不错位、无滚动条） -->
+      <div class="banner-box" aria-label="AUTOCLAW 2API">
+        <svg class="banner-svg" viewBox="0 0 820 76" xmlns="http://www.w3.org/2000/svg" role="img">
+          <text x="5" y="60" font-family="'JetBrains Mono','Consolas','Courier New',monospace" font-weight="700" font-size="60" letter-spacing="5" class="sh">AUTOCLAW 2API</text>
+          <text x="2" y="57" font-family="'JetBrains Mono','Consolas','Courier New',monospace" font-weight="700" font-size="60" letter-spacing="5" class="fg">AUTOCLAW 2API</text>
+          <line x1="2" y1="69" x2="812" y2="69" stroke="var(--dash)" stroke-width="1.5" stroke-dasharray="6 4"/>
+        </svg>
+      </div>
+
+      <div class="nav">
+        <button class="active" data-tab="overview" onclick="switchTab('overview')">[1] 系统概览</button>
+        <button data-tab="accounts" onclick="switchTab('accounts')">[2] 账号管理</button>
+        <button data-tab="proxies" onclick="switchTab('proxies')">[3] 代理管理</button>
+        <button data-tab="apikeys" onclick="switchTab('apikeys')">[4] API Key</button>
+        <button data-tab="checkin" onclick="switchTab('checkin')">[5] 签到与任务</button>
+        <button data-tab="models" onclick="switchTab('models')">[6] 模型路由</button>
+        <button data-tab="settings" onclick="switchTab('settings')">[7] 设置与日志</button>
+        <span class="spacer"></span>
+        <button onclick="refreshAll()">↻ 刷新全部</button>
+      </div>
+
+      <!-- 1. 系统概览 -->
+      <section id="tab-overview" class="panel-section active">
+        <div class="grid">
+          <div class="card">
+            <div class="k">账号总数</div>
+            <div class="v" id="stTotal">0</div>
+            <div class="sub" id="stRegionSplit">国内 0 / 国际 0</div>
+          </div>
+          <div class="card">
+            <div class="k">在线就绪账号</div>
+            <div class="v" id="stReady">0</div>
+            <div class="sub" id="stOtherStates">冷却 0 · 停用 0 · 失效 0</div>
+          </div>
+          <div class="card">
+            <div class="k">账号池总积分余额</div>
+            <div class="v" id="stBalance">0</div>
+            <div class="sub"><a href="#" onclick="refreshBalances();return false">立即拉取全部余额 →</a></div>
+          </div>
+          <div class="card">
+            <div class="k">代理池节点 / 自动签到</div>
+            <div class="v" id="stProxyCnt">0</div>
+            <div class="sub" id="stCheckin">自动签到：未开启</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>网关协议端点与运行信息</span>
+            <span class="dim" id="stUptime">运行中</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <tr><th>协议通道</th><th>完整接口地址</th><th>操作</th></tr>
+              <tr>
+                <td class="hl">OpenAI Chat</td>
+                <td id="epChat">http://localhost:8080/v1/chat/completions</td>
+                <td><button class="btn sm" onclick="copyText(document.getElementById('epChat').textContent)">复制</button></td>
+              </tr>
+              <tr>
+                <td class="hl">OpenAI Responses</td>
+                <td id="epResp">http://localhost:8080/v1/responses</td>
+                <td><button class="btn sm" onclick="copyText(document.getElementById('epResp').textContent)">复制</button></td>
+              </tr>
+              <tr>
+                <td class="hl">Anthropic Messages</td>
+                <td id="epAnth">http://localhost:8080/v1/messages</td>
+                <td><button class="btn sm" onclick="copyText(document.getElementById('epAnth').textContent)">复制</button></td>
+              </tr>
+              <tr>
+                <td class="hl">模型目录</td>
+                <td id="epModels">http://localhost:8080/v1/models</td>
+                <td><button class="btn sm" onclick="copyText(document.getElementById('epModels').textContent)">复制</button></td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>近期全池积分异动</span>
+            <div class="toolbar" style="margin-bottom:0">
+              <button class="btn sm" onclick="refreshBalances()">↻ 刷新余额</button>
+              <button class="btn sm primary" onclick="openBalHistModal('', '全池账号')">查看完整流水</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>账号</th>
+                  <th>变动前 → 变动后</th>
+                  <th>变动量</th>
+                  <th>期间调用</th>
+                  <th>智能归因</th>
+                </tr>
+              </thead>
+              <tbody id="ovBalChangesTbody">
+                <tr><td colspan="6" class="dim">暂无积分变动记录（每次刷新余额发生变动时自动记录）</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>快速调用示例（curl）</span>
+            <button class="btn sm" onclick="copyText(document.getElementById('curlSample').textContent)">复制示例</button>
+          </div>
+          <pre class="code" id="curlSample"></pre>
+        </div>
+      </section>
+
+      <!-- 2. 账号管理 -->
+      <section id="tab-accounts" class="panel-section">
+        <div class="toolbar">
+          <button class="btn primary" onclick="openAddModal('sms')">+ 添加账号</button>
+          <button class="btn" onclick="refreshBalances()">↻ 刷新全部余额</button>
+          <button class="btn" onclick="openBulkImportModal()">⬆ 批量导入</button>
+          <button class="btn" onclick="exportAccounts()">⬇ 导出账号</button>
+          <button class="btn" onclick="batchAction('enable')">批量启用</button>
+          <button class="btn warn" onclick="batchAction('disable')">批量停用</button>
+          <button class="btn danger" onclick="batchAction('delete')">批量删除</button>
+          <span class="dim" style="margin-left:auto" id="accCountHint">共 0 个账号</span>
+        </div>
+        <div class="box table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this.checked)"></th>
+                <th>别名 / 标识</th>
+                <th>区域</th>
+                <th>状态</th>
+                <th>出口绑定</th>
+                <th>积分余额</th>
+                <th>Token 有效期</th>
+                <th>今日签到</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTbody">
+              <tr><td colspan="9" class="dim">正在加载账号池…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. 代理管理（mihomo 登录节点桥 + 日常代理池） -->
+      <section id="tab-proxies" class="panel-section">
+        <div class="box">
+          <div class="box-title">
+            <span>mihomo 登录节点桥（专用于登录换票防风控）</span>
+            <div class="toolbar" style="margin-bottom:0">
+              <button class="btn primary" id="btnMhDownload" onclick="startMihomoDownload()">⬇ 一键下载 mihomo 内核</button>
+              <button class="btn" onclick="loadMihomoStatus()">↻ 刷新状态</button>
+            </div>
+          </div>
+          <div class="dim" style="font-size:12px;margin-bottom:8px">职责说明：仅用于添加账号时的短信登录与国际版 OAuth 换票自动轮换节点（解决同 IP 630014 风控），入池后账号日常对话/刷新/签到仍沿用下方原有代理池策略。</div>
+          <div class="ln" id="mhKernelInfo" style="margin-bottom:8px">正在探测 mihomo 内核状态…</div>
+          <div id="mhProgressWrap" style="display:none;margin-bottom:12px;padding:10px 12px;background:#090e0c;border:1px dashed var(--dash);border-radius:5px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <span id="mhProgressText" class="hl">准备下载…</span>
+              <span id="mhProgressPct" class="ok">0%</span>
+            </div>
+            <div style="height:8px;background:#16241d;border-radius:4px;overflow:hidden">
+              <div id="mhProgressBar" style="height:100%;width:0%;background:var(--green);transition:width .2s"></div>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:10px">
+            <div class="field">
+              <label>机场订阅链接 ①（必填，支持 Clash / Base64 / 通用订阅）</label>
+              <input type="text" id="mhSub0" placeholder="https://example.com/api/v1/client/subscribe?token=...">
+            </div>
+            <div class="field">
+              <label>机场订阅链接 ②（可选）</label>
+              <input type="text" id="mhSub1" placeholder="留空则不启用">
+            </div>
+            <div class="field">
+              <label>机场订阅链接 ③（可选）</label>
+              <input type="text" id="mhSub2" placeholder="留空则不启用">
+            </div>
+            <div class="field">
+              <label>订阅代理桥与定时测速设置</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px">
+                <label style="color:var(--txt);font-weight:400;display:flex;align-items:center;gap:5px">
+                  <input type="checkbox" id="mhEnabled"> 启用订阅桥
+                </label>
+                <label style="color:var(--txt);font-weight:400;display:flex;align-items:center;gap:5px">
+                  <input type="checkbox" id="mhAutoProbe" checked> 后台定时测速
+                </label>
+                <span class="dim">每</span>
+                <input type="number" id="mhProbeMin" min="1" max="1440" value="10" style="width:76px">
+                <span class="dim">分钟</span>
+                <span class="dim" style="margin-left:8px">最大映射节点数</span>
+                <input type="number" id="mhMaxNodes" min="1" max="5000" value="2000" style="width:86px" title="默认 2000，最多 5000；节点越多，mihomo 启动与资源占用越高">
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn primary" id="btnMhSaveSub" onclick="saveMihomoSubscriptions()">保存订阅并拉取节点</button>
+            <button class="btn" id="btnMhProbe" onclick="probeMihomoNodes()">⚡ 一键测速</button>
+            <button class="btn danger" id="btnMhDeleteSel" onclick="deleteMihomoNodes()">🗑 删除选中节点</button>
+            <button class="btn" id="btnMhToPool" onclick="mihomoNodesToPool()">→ 加入代理节点池</button>
+            <button class="btn" id="btnMhRestore" onclick="restoreMihomoNodes()" style="display:none">↺ 恢复已删除节点</button>
+            <span class="dim" id="mhNodeSummary" style="margin-left:auto">真实节点 0 个</span>
+          </div>
+
+          <div class="table-wrap" style="max-height:280px;overflow-y:auto">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th style="width:34px"><input type="checkbox" id="mhChkAll" onchange="toggleMihomoSelectAll(this.checked)" title="全选 / 取消全选"></th>
+                  <th>机场节点名称</th>
+                  <th>本地回环 mixed 端口</th>
+                  <th>测速延迟</th>
+                  <th>最近检测</th>
+                </tr>
+              </thead>
+              <tbody id="mhNodesTbody">
+                <tr><td colspan="5" class="dim">尚未导入机场订阅节点；请先下载 mihomo 内核并填入订阅链接。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>区域级默认出口策略（CN / Global）</span>
+            <span class="dim">未单独指定出口的账号将继承所属区域默认出口</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>国内区（CN）默认出口</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <select id="regCNMode" onchange="onRegionModeChange('cn')">
+                  <option value="direct">直连（direct）</option>
+                  <option value="pool">代理池自动分配（pool）</option>
+                  <option value="fixed">固定代理节点（fixed）</option>
+                </select>
+                <select id="regCNNode" style="flex:1;display:none"></select>
+                <button class="btn primary" onclick="saveRegionBinding('cn')">保存 CN</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>国际区（Global）默认出口</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <select id="regGlobalMode" onchange="onRegionModeChange('global')">
+                  <option value="direct">直连（direct）</option>
+                  <option value="pool">代理池自动分配（pool）</option>
+                  <option value="fixed">固定代理节点（fixed）</option>
+                </select>
+                <select id="regGlobalNode" style="flex:1;display:none"></select>
+                <button class="btn primary" onclick="saveRegionBinding('global')">保存 Global</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>代理节点池</span>
+            <div class="toolbar" style="margin-bottom:0">
+              <button class="btn primary" onclick="openProxyImportModal()">+ 批量导入代理</button>
+              <button class="btn" onclick="probeAllProxies()">⚡ 全部测活</button>
+              <button class="btn sm" onclick="loadProxies()">↻ 刷新</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>节点名称</th>
+                  <th>协议</th>
+                  <th>掩码地址</th>
+                  <th>健康状态</th>
+                  <th>延迟</th>
+                  <th>绑定账号数</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="proxiesTbody">
+                <tr><td colspan="7" class="dim">暂无代理节点，点击「+ 批量导入代理」添加 HTTP / HTTPS / SOCKS5 节点。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>后台定时健康检查设置</span>
+            <button class="btn primary" onclick="saveProxyHealth()">保存测活设置</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>定时测活开关</label>
+              <label style="color:var(--txt);font-weight:400;display:flex;align-items:center;gap:6px;padding-top:6px">
+                <input type="checkbox" id="phEnabled"> 开启后台自动测活巡检
+              </label>
+            </div>
+            <div class="field">
+              <label>测活目标 URL</label>
+              <input type="text" id="phURL" placeholder="https://www.gstatic.com/generate_204">
+            </div>
+            <div class="field">
+              <label>巡检间隔（秒）</label>
+              <input type="number" id="phInterval" min="10" max="86400" value="60">
+            </div>
+            <div class="field">
+              <label>单次超时（秒）</label>
+              <input type="number" id="phTimeout" min="2" max="120" value="10">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. API Key 独立管理 -->
+      <section id="tab-apikeys" class="panel-section">
+        <div class="box">
+          <div class="box-title">
+            <span>网关访问 API Key 管理（vKey-）</span>
+            <span class="dim">列表为空时网关免鉴权；创建任意密钥后，客户端调用 /v1/* 必须携带已启用的密钥</span>
+          </div>
+          <div class="toolbar">
+            <input type="text" id="newKeyName" placeholder="输入密钥备注名（例如：Claude Code / 生产环境）" style="flex:1;min-width:240px">
+            <button class="btn primary" onclick="createVKey()">✦ 随机生成 API Key</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>备注名称</th>
+                  <th>访问密钥（vKey-）</th>
+                  <th>状态</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="apiKeysTbody">
+                <tr><td colspan="5" class="dim">正在加载 API Key 列表…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 签到与任务 -->
+      <section id="tab-checkin" class="panel-section">
+        <div class="box">
+          <div class="box-title">
+            <span>每日自动签到配置</span>
+            <button class="btn primary" onclick="runCheckinAll()">▶ 立即执行全部签到</button>
+          </div>
+          <div class="toolbar" style="margin-bottom:0">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="ciEnabled"> 开启每日定时自动签到
+            </label>
+            <span class="dim">执行时间：</span>
+            <input type="time" id="ciTime" value="08:30">
+            <button class="btn primary" onclick="saveCheckinConfig()">保存签到计划</button>
+          </div>
+        </div>
+        <div class="box table-wrap">
+          <div class="box-title">
+            <span>签到执行历史明细</span>
+            <button class="btn sm" onclick="loadCheckinHistory()">↻ 刷新历史</button>
+          </div>
+          <table class="data">
+            <thead>
+              <tr><th>时间</th><th>账号</th><th>区域</th><th>触发方式</th><th>结果</th><th>奖励积分</th><th>活跃上报</th><th>说明</th></tr>
+            </thead>
+            <tbody id="checkinTbody">
+              <tr><td colspan="8" class="dim">暂无签到记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. 模型路由 -->
+      <section id="tab-models" class="panel-section">
+        <div class="box">
+          <div class="box-title">
+            <span>模型展示与渠道前缀模式</span>
+            <div class="toolbar" style="margin-bottom:0">
+              <select id="prefixModeSel">
+                <option value="both">both（裸名 + 渠道前缀同时展示）</option>
+                <option value="bare">bare（仅展示裸模型名）</option>
+                <option value="prefixed">prefixed（仅展示 autoclawcn:/autoclawglobal: 前缀）</option>
+              </select>
+              <button class="btn primary" onclick="saveRoutingFromUI()">保存路由策略</button>
+              <button class="btn" onclick="refreshAllModels()">↻ 实时同步双区模型</button>
+            </div>
+          </div>
+          <div class="dim">提示：仅当某区域存在已登录且启用的账号时，网关才会实时向对应区域上游同步模型目录；无有效账号的区域不暴露任何模型。</div>
+          <div id="modelSyncStatus" style="margin-top:8px;font-size:12px"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-title"><span>自定义模型别名映射</span></div>
+          <div class="toolbar">
+            <input type="text" id="aliasNameInput" placeholder="别名，例如 claude-sonnet-4-5" style="min-width:210px">
+            <input type="text" id="aliasTargetsInput" placeholder="目标模型（多个用逗号分隔，如 autoclawcn:glm-5.3-flash, autoclawglobal:openclaw）" style="flex:1;min-width:260px">
+            <button class="btn primary" onclick="addOrUpdateAlias()">+ 添加/更新别名</button>
+          </div>
+          <div id="aliasListWrap" class="dim">暂无自定义别名</div>
+        </div>
+
+        <div class="box table-wrap">
+          <div class="box-title"><span>双区已发现模型目录</span></div>
+          <table class="data">
+            <thead>
+              <tr><th>模型路由 ID</th><th>裸模型名</th><th>区域</th><th>计费档位</th><th>上下文</th><th>特性</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="modelsTbody">
+              <tr><td colspan="8" class="dim">正在加载模型目录…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. 系统设置与日志 -->
+      <section id="tab-settings" class="panel-section">
+        <div class="box">
+          <div class="box-title">
+            <span>网关与上游运行设置</span>
+            <button class="btn primary" onclick="saveSettings()">保存运行设置</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>监听地址（重启后生效）</label>
+              <input type="text" id="setListen" placeholder="0.0.0.0:8080">
+            </div>
+            <div class="field">
+              <label>日志级别</label>
+              <select id="setLogLevel">
+                <option value="debug">debug</option>
+                <option value="info">info</option>
+                <option value="warn">warn</option>
+                <option value="error">error</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>国内版上游基址覆盖</label>
+              <input type="text" id="setBaseCN" placeholder="默认 https://autoglm-acceleration-api.zhipuai.cn">
+            </div>
+            <div class="field">
+              <label>国际版上游基址覆盖</label>
+              <input type="text" id="setBaseGlobal" placeholder="默认 https://autoglm-api.autoglm.ai">
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>修改面板登录密码</span>
+            <button class="btn warn" onclick="changePanelPassword()">确认修改密码</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>当前面板密码</label>
+              <input type="password" id="chgOldPass" placeholder="输入当前正在使用的面板密码">
+            </div>
+            <div class="field">
+              <label>新面板密码（至少 4 位）</label>
+              <input type="password" id="chgNewPass" placeholder="输入新的面板登录密码">
+            </div>
+            <div class="field">
+              <label>确认新密码</label>
+              <input type="password" id="chgNewPass2" placeholder="再次输入新的面板密码">
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>实时运行日志</span>
+            <div class="toolbar" style="margin-bottom:0">
+              <button class="btn sm" onclick="loadLogs()">↻ 刷新日志</button>
+              <button class="btn sm danger" onclick="clearServerLogs()">清空日志</button>
+            </div>
+          </div>
+          <div class="log-box" id="logBox"><div class="dim">正在拉取运行日志…</div></div>
+        </div>
+      </section>
+
+      <!-- 底部交互式命令行终端 -->
+      <div class="cli-shell">
+        <div class="ln"><span class="ok">交互式终端命令：</span><span class="dim">help / status / accounts / proxies / apikeys / quota / checkin / models / logs / theme / clear</span></div>
+        <div id="cliHistory"></div>
+        <div class="inputline">
+          <span class="ps">vilk@autoclaw2api</span>&nbsp;<span class="path">~/autoclaw2api</span>&nbsp;$&nbsp;
+          <input id="cliInput" autocomplete="off" spellcheck="false" placeholder="输入 help 查看全部快捷命令，回车执行…">
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span class="mode">NORMAL</span>
+      <span id="sbPath">~/autoclaw2api/overview</span>
+      <span id="sbSummary">在线 0 / 总计 0</span>
+      <span class="right">utf-8 · AutoClaw2API · by VILK</span>
+    </div>
+  </div>
+</div>
+
+<footer>AutoClaw2API · by VILK</footer>
+
+<!-- 添加账号弹窗 -->
+<div class="modal-mask" id="addModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>添加 AutoClaw 账号</h3>
+      <button class="btn sm" onclick="closeAddModal()">✕ 关闭</button>
+    </div>
+    <div class="tabs-sm">
+      <button id="addTabSms" class="active" onclick="switchAddMode('sms')">国内版短信登录</button>
+      <button id="addTabOauth" onclick="switchAddMode('oauth')">国际版 OAuth 登录</button>
+      <button id="addTabJson" onclick="switchAddMode('json')">粘贴凭证 JSON</button>
+    </div>
+
+    <div id="addPaneSms">
+      <div class="field" style="margin-bottom:10px">
+        <label>本次登录出口节点（专用于本次登录换票，不改变账号日常代理设置）</label>
+        <select id="smsLoginExit" onchange="updateLoginNodeHint('sms')"></select>
+        <div id="smsLoginNodeHint" class="ok" style="font-size:12px;margin-top:5px">本次登录将使用节点：直连</div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>中国大陆手机号</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="smsPhone" placeholder="13800138000" style="flex:1">
+          <button class="btn primary" id="btnSendSms" onclick="sendSMSCode()">发送验证码</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>6 位数字短信验证码</label>
+        <input type="text" id="smsCode" placeholder="输入收到的 6 位数字验证码">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>账号别名（可选）</label>
+        <input type="text" id="smsAlias" placeholder="例如：主力国内号">
+      </div>
+      <div class="dim" id="smsStatus" style="margin-bottom:10px"></div>
+      <button class="btn primary" onclick="verifySMSLogin()">验证并登录入池</button>
+    </div>
+
+    <div id="addPaneOauth" style="display:none">
+      <div class="dim" style="margin-bottom:10px">
+        流程：① 确认登录节点（已启用 mihomo 时默认自动轮换不同节点防 630014 风控）→ ② 点击 Zai 或 Google 完成人机验证获取授权链接 → ③ 将浏览器回环跳转链接粘贴回来完成换票（仅用于换票，入池后日常出站保持默认直连）。
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>本次登录出口节点（同一次会话的授权与换票自动复用同一节点）</label>
+        <select id="oauthLoginExit" onchange="updateLoginNodeHint('oauth')"></select>
+        <div id="oauthLoginNodeHint" class="ok" style="font-size:12px;margin-top:5px">本次登录将使用节点：直连</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="startOAuthFlow('zai')">Zai 网页登录（端口 53699）</button>
+        <button class="btn primary" onclick="startOAuthFlow('google')">Google 网页登录（端口 46952）</button>
+      </div>
+      <div id="oauthCaptchaHost" style="margin:8px 0"></div>
+      <div class="ln" id="oauthStatus"></div>
+      <div id="oauthAuthUrlBox" style="display:none;margin:10px 0">
+        <div class="field">
+          <label>官方授权链接（如未自动弹出请点击打开）</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="oauthAuthUrl" readonly style="flex:1">
+            <a id="oauthOpenLink" class="btn primary" target="_blank" rel="noopener">打开授权页</a>
+          </div>
+        </div>
+      </div>
+      <details style="margin:8px 0">
+        <summary class="dim" style="cursor:pointer">滑块脚本无法加载？手动粘贴风控参数</summary>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <input type="text" id="manualCaptchaParam" placeholder="粘贴 ali_captcha_verify_param" style="flex:1">
+          <button class="btn sm" onclick="startOAuthWithManualParam('zai')">换取 Zai 链接</button>
+          <button class="btn sm" onclick="startOAuthWithManualParam('google')">换取 Google 链接</button>
+        </div>
+      </details>
+      <div class="field" style="margin:10px 0">
+        <label>粘贴浏览器回环回调链接</label>
+        <input type="text" id="oauthCallbackInput" placeholder="http://localhost:53699/auth/callback-zai?code=...&state=...">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>账号别名（可选）</label>
+        <input type="text" id="oauthAlias" placeholder="例如：国际主力号">
+      </div>
+      <button class="btn primary" onclick="submitOAuthCallback()">提交回调链接并换票</button>
+    </div>
+
+    <div id="addPaneJson" style="display:none">
+      <div class="form-grid" style="margin-bottom:10px">
+        <div class="field">
+          <label>区域归属</label>
+          <select id="impRegion">
+            <option value="">自动识别（按 JSON 内 region/vendor）</option>
+            <option value="cn">国内版 (autoclawcn)</option>
+            <option value="global">国际版 (autoclawglobal)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>账号别名（可选）</label>
+          <input type="text" id="impAlias" placeholder="自定义展示名">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>备注（可选）</label>
+        <input type="text" id="impNote" placeholder="备注信息，将无损保留在凭证文件中">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>粘贴凭证 JSON</label>
+        <textarea id="impRaw" placeholder='{"region":"cn","accessToken":"...","refreshToken":"...","userId":"..."}'></textarea>
+      </div>
+      <button class="btn primary" onclick="importAccountJSON()">导入账号凭证</button>
+    </div>
+  </div>
+</div>
+
+<!-- 批量导入账号弹窗 -->
+<div class="modal-mask" id="bulkImportModal" onclick="if(event.target.id==='bulkImportModal')closeBulkImportModal()">
+  <div class="modal" style="max-width:780px;width:94vw">
+    <div class="modal-head">
+      <h3>批量导入账号</h3>
+      <button class="btn sm" onclick="closeBulkImportModal()">✕ 关闭</button>
+    </div>
+    <div class="dim" style="font-size:12px;margin-bottom:10px">
+      支持三种格式：本面板导出的备份包、凭证 JSON 数组、每行一条的 NDJSON；导入过程无损保留凭证中的自定义字段，同名账号默认跳过。
+    </div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="field">
+        <label>区域归属（留空自动识别）</label>
+        <select id="bulkImpRegion">
+          <option value="">自动识别（按 JSON 内 region / 文件名）</option>
+          <option value="cn">强制国内版 (autoclawcn)</option>
+          <option value="global">强制国际版 (autoclawglobal)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>同名账号冲突策略</label>
+        <select id="bulkImpConflict">
+          <option value="skip">跳过已存在账号（默认，更安全）</option>
+          <option value="overwrite">覆盖更新已存在账号</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label>选择备份文件（可选，内容将填入下方文本框）</label>
+      <input type="file" id="bulkImpFile" accept=".json,.txt,.ndjson,.jsonl" onchange="readBulkImportFile(this)">
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label>粘贴批量凭证内容</label>
+      <textarea id="bulkImpRaw" style="min-height:140px" placeholder='{"format":"autoclaw2api-accounts","accounts":[{"credential":{"region":"cn","accessToken":"..."}}]}
+
+或 [{"region":"cn","accessToken":"..."},{"region":"global","accessToken":"..."}]
+
+或每行一条 NDJSON：{"accessToken":"..."}'></textarea>
+    </div>
+    <button class="btn primary" id="bulkImpSubmit" onclick="submitBulkImport()">开始批量导入</button>
+    <div id="bulkImpResult" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- 编辑账号别名弹窗 -->
+<div class="modal-mask" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>编辑账号信息</h3>
+      <button class="btn sm" onclick="closeEditModal()">✕ 关闭</button>
+    </div>
+    <input type="hidden" id="editAccId">
+    <div class="field" style="margin-bottom:10px">
+      <label>账号别名</label>
+      <input type="text" id="editAlias" placeholder="自定义别名">
+    </div>
+    <div class="field" style="margin-bottom:14px">
+      <label>备注</label>
+      <input type="text" id="editNote" placeholder="可选备注信息">
+    </div>
+    <button class="btn primary" onclick="saveEditAccount()">保存修改</button>
+  </div>
+</div>
+
+<!-- 账号积分变动流水弹窗 -->
+<div class="modal-mask" id="balHistModal" onclick="if(event.target.id==='balHistModal')closeBalHistModal()">
+  <div class="modal" style="max-width:920px;width:96vw">
+    <div class="modal-head">
+      <div>
+        <h3 id="balHistTitle">积分变动流水</h3>
+        <div class="dim" id="balHistSub" style="font-size:11px;margin-top:3px"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm primary" id="btnBalRefreshNow" onclick="refreshBalFromModal()">↻ 立即刷新余额</button>
+        <button class="btn sm danger" id="btnBalClearOne" onclick="clearBalHistFromModal()">清空本号流水</button>
+        <button class="btn sm" onclick="loadBalHistModal()">刷新列表</button>
+        <button class="btn sm" onclick="closeBalHistModal()">✕ 关闭</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="btn sm primary" id="balTabAll" onclick="switchBalHistTab('all')">全部流水 <span id="balTabAllCnt">(0)</span></button>
+      <button class="btn sm" id="balTabUsage" onclick="switchBalHistTab('usage')">对话消耗 <span id="balTabUsageCnt">(0)</span></button>
+      <button class="btn sm" id="balTabEvents" onclick="switchBalHistTab('events')">签到/赠送/异常 <span id="balTabEventsCnt">(0)</span> <span class="badge err" id="balTabAbnBadge" style="display:none;margin-left:4px"></span></button>
+    </div>
+    <div class="table-wrap" style="max-height:60vh;overflow:auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th id="balColAccount" style="display:none">账号</th>
+            <th>变动前 → 变动后</th>
+            <th>变动量</th>
+            <th>期间调用</th>
+            <th>原因说明</th>
+          </tr>
+        </thead>
+        <tbody id="balHistTbody">
+          <tr><td colspan="6" class="dim">正在加载…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dim" style="font-size:11px;margin-top:8px">说明：余额发生任何变化时自动持久化记录（每号独立保留最近 300 条调用消耗与 300 条签到/赠送/异常流水）。绿色代表积分增加，红色高亮代表零调用异常扣减（疑似赠送积分过期、上游回收或其他端消费）。</div>
+  </div>
+</div>
+
+<!-- 账号专属代理绑定弹窗（一号一代理） -->
+<div class="modal-mask" id="accProxyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>配置账号代理出口（一号一代理）</h3>
+      <button class="btn sm" onclick="closeAccProxyModal()">✕ 关闭</button>
+    </div>
+    <input type="hidden" id="apAccId">
+    <div class="ln" style="margin-bottom:10px">目标账号：<span class="hl" id="apAccLabel"></span></div>
+    <div class="field" style="margin-bottom:10px">
+      <label>出口模式</label>
+      <select id="apMode" onchange="onAccProxyModeChange()">
+        <option value="inherit">inherit（继承所属区域默认出口）</option>
+        <option value="fixed">fixed（固定绑定单个代理节点 — 一号一代理）</option>
+        <option value="pool">pool（从代理池健康节点自动分配）</option>
+        <option value="direct">direct（强制直连）</option>
+      </select>
+    </div>
+    <div class="field" id="apNodeField" style="margin-bottom:14px;display:none">
+      <label>选择绑定的代理节点</label>
+      <select id="apNodeSel"></select>
+    </div>
+    <button class="btn primary" onclick="saveAccProxyBinding()">保存账号出口</button>
+  </div>
+</div>
+
+<!-- 批量导入代理弹窗 -->
+<div class="modal-mask" id="proxyImportModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>批量导入代理节点</h3>
+      <button class="btn sm" onclick="closeProxyImportModal()">✕ 关闭</button>
+    </div>
+    <div class="dim" style="margin-bottom:10px">
+      支持三种格式自动识别：<span class="hl">多行 URI</span>（http:// / https:// / socks5:// / socks5h://，支持 #名称备注）、<span class="hl">Base64 订阅</span> 与 <span class="hl">Clash YAML</span>（proxies 段）。
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label>粘贴代理列表或订阅正文</label>
+      <textarea id="proxyImportText" style="min-height:140px" placeholder="http://user:pass@1.2.3.4:7890#香港-01&#10;socks5://5.6.7.8:1080#日本-02"></textarea>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="submitProxyImport()">开始解析并导入</button>
+    </div>
+    <div id="proxyImportReport"></div>
+  </div>
+</div>
+
+<!-- 机场节点转代理池弹窗 -->
+<div class="modal-mask" id="mhToPoolModal" onclick="if(event.target.id==='mhToPoolModal')closeMihomoToPoolModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>把机场节点加入代理节点池</h3>
+      <button class="btn sm" onclick="closeMihomoToPoolModal()">✕ 关闭</button>
+    </div>
+    <div class="dim" style="margin-bottom:10px;font-size:12px">
+      选中的机场节点会以 <span class="hl">http://127.0.0.1:&lt;端口&gt;</span> 形式写入代理节点池，可直接用于日常对话 / 刷新 / 签到。
+      删除对应机场节点或更换订阅导致端口变化后，池节点会失效。
+    </div>
+    <div class="log-box" id="mhToPoolList" style="max-height:220px"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <button class="btn" onclick="closeMihomoToPoolModal()">取消</button>
+      <button class="btn primary" id="btnMhToPoolConfirm" onclick="submitMihomoNodesToPool()">确认加入</button>
+    </div>
+    <div id="mhToPoolReport"></div>
+  </div>
+</div>
+
+<!-- 编辑代理节点弹窗 -->
+<div class="modal-mask" id="proxyEditModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>编辑代理节点</h3>
+      <button class="btn sm" onclick="closeProxyEditModal()">✕ 关闭</button>
+    </div>
+    <input type="hidden" id="peId">
+    <div class="field" style="margin-bottom:10px">
+      <label>节点名称</label>
+      <input type="text" id="peName">
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label>代理地址（留原掩码不变则保留原密码，填入新完整地址则覆盖并重建连接池）</label>
+      <input type="text" id="peURL" placeholder="socks5://user:pass@host:port">
+    </div>
+    <div class="field" style="margin-bottom:14px">
+      <label style="color:var(--txt);font-weight:400;display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="peEnabled"> 启用该代理节点
+      </label>
+    </div>
+    <button class="btn primary" onclick="saveProxyEdit()">保存修改</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const THEMES = {
+  green: { green:'#3ddc84', dark:'#2aa866', deep:'#1f8a52', bg:'#0c1210', panel:'#0f1714', panel2:'#121e19', thumb:'#1f3b2e' },
+  amber: { green:'#ffc857', dark:'#d9a236', deep:'#b38221', bg:'#141008', panel:'#19140b', panel2:'#211a0f', thumb:'#4d3b16' },
+  cyan:  { green:'#4dd0e1', dark:'#2ba9b8', deep:'#1d8694', bg:'#081214', panel:'#0c181b', panel2:'#102024', thumb:'#174147' }
+};
+let currentTheme = localStorage.getItem('ac2a_theme') || 'green';
+let cachedRouting = { prefix_mode:'both', disabled_models:[], aliases:{} };
+let cachedAccounts = [];
+let cachedProxies = [];
+let cachedMihomo = { binary_found:false, running:false, enabled:false, nodes:[], subscriptions:['','',''], download:{ status:'idle' } };
+let mhDownloadTimer = 0;
+let cachedAPIKeys = [];
+let cachedModels = [];
+let smsDeviceID = '';
+let oauthSessionID = '';
+let aliyunSdkPromise = null;
+let captchaGen = 0;
+
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, isErr){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' error' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3800);
+}
+
+function applyTheme(name){
+  const t = THEMES[name] || THEMES.green;
+  currentTheme = THEMES[name] ? name : 'green';
+  localStorage.setItem('ac2a_theme', currentTheme);
+  const r = document.documentElement.style;
+  r.setProperty('--green', t.green);
+  r.setProperty('--green-dark', t.dark);
+  r.setProperty('--green-deep', t.deep);
+  r.setProperty('--bg', t.bg);
+  r.setProperty('--panel', t.panel);
+  r.setProperty('--panel2', t.panel2);
+  r.setProperty('--scroll-thumb', t.thumb);
+  r.setProperty('--scroll-thumb-hover', t.green);
+  document.querySelectorAll('.theme-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === currentTheme);
+  });
+}
+
+function showAuthGate(mode){
+  const gate = document.getElementById('authGate');
+  gate.classList.add('open');
+  const isSetup = mode === 'setup';
+  document.getElementById('authSetupPane').style.display = isSetup ? 'block' : 'none';
+  document.getElementById('authLoginPane').style.display = isSetup ? 'none' : 'block';
+  document.getElementById('authGateTitle').textContent = isSetup ? 'autoclaw2api: ~/init — 首次初始化面板密码' : 'autoclaw2api: ~/auth — 面板登录';
+  document.getElementById('authGateCmd').textContent = isSetup ? './init --set-panel-password' : './auth --login';
+  document.getElementById('setupErr').textContent = '';
+  document.getElementById('loginErr').textContent = '';
+  setTimeout(() => {
+    const inp = document.getElementById(isSetup ? 'setupPass1' : 'loginPass');
+    if (inp) inp.focus();
+  }, 50);
+}
+
+function hideAuthGate(){
+  document.getElementById('authGate').classList.remove('open');
+}
+
+async function apiFetch(path, opts = {}){
+  const headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  const resp = await fetch(path, Object.assign({ credentials:'same-origin' }, opts, { headers }));
+  const data = await resp.json().catch(() => ({}));
+  if (resp.status === 401 && path.startsWith('/api/admin/') && !path.startsWith('/api/admin/auth/')){
+    showAuthGate(data.code === 'panel_setup_required' ? 'setup' : 'login');
+    throw new Error(data.error || '请先登录面板');
+  }
+  if (!resp.ok){
+    throw new Error(data.error || ('请求失败 HTTP ' + resp.status));
+  }
+  return data;
+}
+
+async function checkPanelAuthAndBoot(){
+  try{
+    const st = await apiFetch('/api/admin/auth/status');
+    if (st.version) document.getElementById('hdrVersion').textContent = st.version;
+    if (!st.initialized){
+      showAuthGate('setup');
+      return;
+    }
+    if (!st.authenticated){
+      showAuthGate('login');
+      return;
+    }
+    hideAuthGate();
+    await refreshAll();
+  } catch(e){
+    toast('检查认证状态失败: ' + e.message, true);
+  }
+}
+
+async function submitPanelSetup(){
+  const p1 = document.getElementById('setupPass1').value;
+  const p2 = document.getElementById('setupPass2').value;
+  const errEl = document.getElementById('setupErr');
+  errEl.textContent = '';
+  if (p1.trim().length < 4){ errEl.textContent = '面板密码长度不能少于 4 位'; return; }
+  if (p1 !== p2){ errEl.textContent = '两次输入的面板密码不一致'; return; }
+  try{
+    const res = await apiFetch('/api/admin/auth/setup', { method:'POST', body:JSON.stringify({ password:p1, confirm_password:p2 }) });
+    document.getElementById('setupPass1').value = '';
+    document.getElementById('setupPass2').value = '';
+    toast(res.message);
+    hideAuthGate();
+    await refreshAll();
+  } catch(e){
+    errEl.textContent = e.message;
+  }
+}
+
+async function submitPanelLogin(){
+  const p = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if (!p){ errEl.textContent = '请输入面板密码'; return; }
+  try{
+    const res = await apiFetch('/api/admin/auth/login', { method:'POST', body:JSON.stringify({ password:p }) });
+    document.getElementById('loginPass').value = '';
+    toast(res.message);
+    hideAuthGate();
+    await refreshAll();
+  } catch(e){
+    errEl.textContent = e.message;
+  }
+}
+
+async function logoutPanel(){
+  try{
+    await apiFetch('/api/admin/auth/logout', { method:'POST' });
+  } catch(_){}
+  toast('已退出控制台');
+  showAuthGate('login');
+}
+
+async function changePanelPassword(){
+  const old_password = document.getElementById('chgOldPass').value;
+  const new_password = document.getElementById('chgNewPass').value;
+  const confirm = document.getElementById('chgNewPass2').value;
+  if (!old_password || !new_password){ toast('请完整填写当前密码与新密码', true); return; }
+  if (new_password !== confirm){ toast('两次输入的新密码不一致', true); return; }
+  try{
+    const res = await apiFetch('/api/admin/auth/password', { method:'POST', body:JSON.stringify({ old_password, new_password }) });
+    document.getElementById('chgOldPass').value = '';
+    document.getElementById('chgNewPass').value = '';
+    document.getElementById('chgNewPass2').value = '';
+    toast(res.message);
+  } catch(e){ toast(e.message, true); }
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.nav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.panel-section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tab));
+  document.getElementById('sbPath').textContent = '~/autoclaw2api/' + tab;
+  if (tab === 'overview') loadOverview();
+  if (tab === 'accounts') { loadProxies(); loadMihomoStatus(); loadAccounts(); }
+  if (tab === 'proxies') { loadMihomoStatus(); loadProxies(); }
+  if (tab === 'apikeys') loadAPIKeys();
+  if (tab === 'checkin') loadCheckinHistory();
+  if (tab === 'models') loadModels();
+  if (tab === 'settings') { loadSettings(); loadLogs(); }
+}
+
+function formatExpiry(ts){
+  if (!ts || ts <= 0) return '<span class="dim">未知</span>';
+  const now = Math.floor(Date.now()/1000);
+  const diff = ts - now;
+  const d = new Date(ts * 1000).toLocaleDateString('zh-CN');
+  if (diff <= 0) return `<span class="err">已过期 (${d})</span>`;
+  if (diff < 86400) {
+    if (diff < 3600) {
+      const mins = Math.max(1, Math.floor(diff / 60));
+      return `<span class="warn">剩 ${mins} 分钟</span>`;
+    }
+    const hours = Math.floor(diff / 3600);
+    if (diff <= 4 * 3600) return `<span class="warn">剩 ${hours} 小时</span>`;
+    return `<span>剩 ${hours} 小时</span>`;
+  }
+  const days = Math.floor(diff / 86400);
+  if (days <= 3) return `<span class="warn">剩 ${days} 天 (${d})</span>`;
+  return `<span>剩 ${days} 天 (${d})</span>`;
+}
+
+function renderStatusDot(acc){
+  switch(acc.status){
+    case 'online': return '<span class="st-online">● 在线</span>';
+    case 'cooldown': return `<span class="st-cooldown" title="${esc(acc.last_error)}">◐ 冷却 (${acc.cooldown_remain_sec}s)</span>`;
+    case 'disabled': return '<span class="st-disabled">○ 停用</span>';
+    case 'dead': return `<span class="st-dead" title="${esc(acc.last_error)}">✕ 失效</span>`;
+    default: return esc(acc.status);
+  }
+}
+
+function renderProxyStatusDot(n){
+  switch(n.status){
+    case 'healthy': return '<span class="st-online">● 正常</span>';
+    case 'checking': return '<span class="st-cooldown">◐ 检测中</span>';
+    case 'unhealthy': return `<span class="st-dead" title="${esc(n.last_error)}">✕ 异常</span>`;
+    case 'disabled': return '<span class="st-disabled">○ 停用</span>';
+    default: return '<span class="dim">○ 待测</span>';
+  }
+}
+
+function copyText(txt){
+  navigator.clipboard.writeText(txt).then(() => toast('已复制到剪贴板')).catch(() => toast('复制失败，请手动选中复制', true));
+}
+
+async function loadOverview(){
+  try{
+    const d = await apiFetch('/api/admin/overview');
+    const st = d.stats || {};
+    const ps = d.proxy_stats || {};
+    const ms = d.mihomo_stats || {};
+    document.getElementById('hdrVersion').textContent = d.version || 'v1.1.0';
+    document.getElementById('stTotal').textContent = st.total || 0;
+    document.getElementById('stRegionSplit').textContent = `国内 ${st.cn_total||0} / 国际 ${st.global_total||0}`;
+    document.getElementById('stReady').textContent = st.ready_total || 0;
+    document.getElementById('stOtherStates').textContent = `冷却 ${st.cooldown||0} · 停用 ${st.disabled||0} · 失效 ${st.dead||0}`;
+    document.getElementById('stBalance').textContent = Math.round(st.total_balance || 0).toLocaleString();
+    document.getElementById('stProxyCnt').textContent = `${ps.healthy || 0} / ${ps.total || 0}`;
+    const mhSubTxt = ms.running ? `登录桥 ${ms.healthy_nodes||0}/${ms.total_nodes||0}` : (ms.binary_found ? '登录桥已就绪' : '登录桥未下载');
+    document.getElementById('stCheckin').textContent = (d.checkin && d.checkin.enabled ? `签到 ${d.checkin.time}` : '签到未开') + ' · ' + mhSubTxt;
+    document.getElementById('stUptime').textContent = `启动于 ${d.started_at} · 监听 ${d.listen}`;
+    document.getElementById('sbSummary').textContent = `在线 ${st.ready_total||0}/${st.total||0} · 代理 ${ps.healthy||0}/${ps.total||0} · 积分 ${Math.round(st.total_balance||0)}`;
+
+    // 渲染近期全池积分异动
+    const ovBalTb = document.getElementById('ovBalChangesTbody');
+    if (ovBalTb){
+      const recent = Array.isArray(d.recent_balance_changes) ? d.recent_balance_changes : [];
+      if (!recent.length){
+        ovBalTb.innerHTML = '<tr><td colspan="6" class="dim">暂无积分变动记录（每次刷新余额发生变动时自动记录）</td></tr>';
+      } else {
+        ovBalTb.innerHTML = recent.map(r => {
+          const delta = Number(r.delta || 0);
+          const sign = delta > 0 ? '+' : '';
+          const isAlert = r.change_type === 'external_deduct';
+          const cls = delta > 0 ? 'ok' : (isAlert ? 'err' : 'warn');
+          return `<tr${isAlert ? ' style="background:rgba(248,113,113,.09)"' : ''}>
+            <td style="white-space:nowrap;font-size:11px">${esc(r.time || '')}</td>
+            <td class="hl">${esc(r.account_label || r.account_id || '')}</td>
+            <td style="white-space:nowrap">${esc(fmtBalNum(r.before))} → ${esc(fmtBalNum(r.after))}</td>
+            <td class="${cls}" style="font-weight:700;white-space:nowrap">${esc(sign + fmtBalNum(delta))}</td>
+            <td>${esc(String(r.interval_calls || 0))} 次</td>
+            <td>${renderBalTypeTag(r.change_type, r.change_label)}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    const origin = location.origin;
+    document.getElementById('epChat').textContent = origin + '/v1/chat/completions';
+    document.getElementById('epResp').textContent = origin + '/v1/responses';
+    document.getElementById('epAnth').textContent = origin + '/v1/messages';
+    document.getElementById('epModels').textContent = origin + '/v1/models';
+
+    const sampleKey = (cachedAPIKeys.find(k => k.enabled) || {}).key || 'vKey-YOUR_API_KEY';
+    const sampleModel = (cachedModels.find(m => !m.disabled) || {}).raw_model || '<已同步的模型名>';
+    document.getElementById('curlSample').textContent =
+`# OpenAI Chat Completions 示例
+curl ${origin}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer ${sampleKey}" \\
+  -d '{"model":"${sampleModel}","messages":[{"role":"user","content":"你好"}]}'
+
+# Anthropic Messages（Claude Code 兼容）示例
+curl ${origin}/v1/messages \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: ${sampleKey}" \\
+  -d '{"model":"${sampleModel}","max_tokens":1024,"messages":[{"role":"user","content":"你好"}]}'`;
+  } catch(e){
+    if (!String(e.message).includes('登录')) toast('加载概览失败: ' + e.message, true);
+  }
+}
+
+/* ====== 账号管理 ====== */
+async function loadAccounts(){
+  try{
+    const d = await apiFetch('/api/admin/accounts');
+    cachedAccounts = d.accounts || [];
+    document.getElementById('accCountHint').textContent = `共 ${cachedAccounts.length} 个账号`;
+    const tbody = document.getElementById('accountsTbody');
+    if (!cachedAccounts.length){
+      tbody.innerHTML = '<tr><td colspan="9" class="dim">当前暂无账号，点击上方「+ 添加账号」通过短信、OAuth 或 JSON 导入。</td></tr>';
+      return;
+    }
+    tbody.innerHTML = cachedAccounts.map(a => {
+      const regBadge = a.region === 'global' ? '<span class="badge global">Global</span>' : '<span class="badge cn">CN</span>';
+      const bal = a.balance_known ? `<span class="ok">${Math.round(a.balance).toLocaleString()}</span>` : '<span class="dim">—</span>';
+      const ci = a.checked_in_today ? '<span class="ok">● 已签</span>' : (a.checkin_status === 'failed' ? `<span class="err" title="${esc(a.checkin_msg)}">✕ 失败</span>` : '<span class="dim">○ 待签</span>');
+      const routeTxt = (a.proxy_route && a.proxy_route.summary) ? a.proxy_route.summary : '继承区域 → 直连';
+      return `<tr>
+        <td><input type="checkbox" class="acc-chk" value="${esc(a.id)}"></td>
+        <td>
+          <div class="hl">${esc(a.label)}</div>
+          <div class="dim" style="font-size:11px">${esc(a.file_name)}${a.note ? ' · ' + esc(a.note) : ''}</div>
+        </td>
+        <td>${regBadge}</td>
+        <td>${renderStatusDot(a)}</td>
+        <td><span class="dim" style="font-size:12px">${esc(routeTxt)}</span></td>
+        <td>${bal}</td>
+        <td>${formatExpiry(a.expires_at)}</td>
+        <td>${ci}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn sm" onclick="openAccProxyModal('${esc(a.id)}')">代理</button>
+            <button class="btn sm" onclick="openEditModal('${esc(a.id)}')">别名</button>
+            <button class="btn sm" onclick="toggleAccount('${esc(a.id)}', ${!a.disabled})">${a.disabled ? '启用' : '停用'}</button>
+            <button class="btn sm" onclick="refreshOneBalance('${esc(a.id)}')">余额</button>
+            <button class="btn sm" onclick="openBalHistModal('${esc(a.id)}', '${esc(a.label)}')">积分流水</button>
+            <button class="btn sm" onclick="refreshOneToken('${esc(a.id)}')">续期</button>
+            <button class="btn sm" onclick="checkinOne('${esc(a.id)}')">签到</button>
+            <button class="btn sm danger" onclick="deleteAccount('${esc(a.id)}')">删除</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e){
+    if (!String(e.message).includes('登录')) toast('加载账号列表失败: ' + e.message, true);
+  }
+}
+
+function toggleSelectAll(checked){ document.querySelectorAll('.acc-chk').forEach(c => c.checked = checked); }
+function selectedAccountIDs(){ return Array.from(document.querySelectorAll('.acc-chk:checked')).map(c => c.value); }
+
+async function batchAction(action){
+  const ids = selectedAccountIDs();
+  if (!ids.length) { toast('请先勾选需要批量操作的账号', true); return; }
+  if (action === 'delete' && !confirm(`确定删除选中的 ${ids.length} 个账号及其本地凭证文件吗？`)) return;
+  try{
+    const res = await apiFetch('/api/admin/accounts/batch', { method:'POST', body:JSON.stringify({ action, ids }) });
+    toast(res.message);
+    await Promise.all([loadAccounts(), loadOverview(), loadProxies()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function toggleAccount(id, disabled){
+  try{
+    await apiFetch('/api/admin/accounts/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify({ disabled }) });
+    toast(disabled ? '账号已停用' : '账号已启用');
+    await Promise.all([loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function deleteAccount(id){
+  if (!confirm('确认删除该账号及对应凭证文件？')) return;
+  try{
+    await apiFetch('/api/admin/accounts/' + encodeURIComponent(id), { method:'DELETE' });
+    toast('账号已删除');
+    await Promise.all([loadAccounts(), loadOverview(), loadProxies()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function refreshOneToken(id){
+  try{
+    const res = await apiFetch('/api/admin/accounts/' + encodeURIComponent(id) + '/refresh-token', { method:'POST' });
+    toast(res.message);
+    await loadAccounts();
+  } catch(e){ toast('刷新 Token 失败: ' + e.message, true); }
+}
+
+async function refreshOneBalance(id){
+  try{
+    const res = await apiFetch('/api/admin/accounts/' + encodeURIComponent(id) + '/refresh-balance', { method:'POST' });
+    toast(res.message);
+    await Promise.all([loadAccounts(), loadOverview()]);
+  } catch(e){ toast('查询余额失败: ' + e.message, true); }
+}
+
+let balHistAccId = '';
+let balHistAccLabel = '';
+let balHistTab = 'all';
+let balHistData = { all: [], usage: [], events: [], abnormalCount: 0 };
+function fmtBalNum(v){
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  return Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2);
+}
+function renderBalTypeTag(type, label){
+  if (type === 'checkin_gain') return `<span class="badge cn">${esc(label || '每日签到奖励')}</span>`;
+  if (type === 'official_grant') return `<span class="badge global">${esc(label || '系统赠送 / 活动发放')}</span>`;
+  if (type === 'external_deduct') return `<span class="badge" style="color:var(--red);border-color:rgba(255,107,107,.5)">${esc(label || '无调用扣减（疑似赠送积分过期 / 上游回收 / 其他端消费）')}</span>`;
+  return `<span class="badge alias">${esc(label || '对话调用消耗')}</span>`;
+}
+function switchBalHistTab(tab){
+  balHistTab = (tab === 'usage' || tab === 'events') ? tab : 'all';
+  renderBalHistTab();
+}
+function renderBalHistTab(){
+  const tbody = document.getElementById('balHistTbody');
+  const isPoolMode = !balHistAccId;
+  const colAcc = document.getElementById('balColAccount');
+  if (colAcc) colAcc.style.display = isPoolMode ? '' : 'none';
+  const colSpan = isPoolMode ? 6 : 5;
+
+  document.getElementById('balTabAll').classList.toggle('primary', balHistTab === 'all');
+  document.getElementById('balTabUsage').classList.toggle('primary', balHistTab === 'usage');
+  document.getElementById('balTabEvents').classList.toggle('primary', balHistTab === 'events');
+  document.getElementById('balTabAllCnt').textContent = `(${balHistData.all.length})`;
+  document.getElementById('balTabUsageCnt').textContent = `(${balHistData.usage.length})`;
+  document.getElementById('balTabEventsCnt').textContent = `(${balHistData.events.length})`;
+  const abn = document.getElementById('balTabAbnBadge');
+  if (abn){
+    if (balHistData.abnormalCount > 0){
+      abn.textContent = `无调用扣减 ${balHistData.abnormalCount}`;
+      abn.style.display = 'inline-block';
+    } else {
+      abn.style.display = 'none';
+    }
+  }
+  const list = balHistTab === 'all' ? balHistData.all : (balHistTab === 'events' ? balHistData.events : balHistData.usage);
+  if (!list.length){
+    const msg = balHistTab === 'events'
+      ? '暂无签到、赠送或异常扣减记录'
+      : (balHistTab === 'usage' ? '暂无对话调用消耗记录' : '暂无积分变动流水（每次刷新余额发生变动时自动记录）');
+    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="dim">${msg}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r => {
+    const delta = Number(r.delta || 0);
+    const sign = delta > 0 ? '+' : '';
+    const isAlert = r.change_type === 'external_deduct';
+    const cls = delta > 0 ? 'ok' : (isAlert ? 'err' : 'warn');
+    const accTd = isPoolMode ? `<td class="hl">${esc(r.account_label || r.account_id || '')}</td>` : '';
+    return `<tr${isAlert ? ' style="background:rgba(255,107,107,.09)"' : ''}>
+      <td style="white-space:nowrap;font-size:11px">${esc(r.time || '')}</td>
+      ${accTd}
+      <td style="white-space:nowrap">${esc(fmtBalNum(r.before))} → ${esc(fmtBalNum(r.after))}</td>
+      <td class="${cls}" style="font-weight:700;white-space:nowrap">${esc(sign + fmtBalNum(delta))}</td>
+      <td style="white-space:nowrap">${esc(String(r.interval_calls || 0))} 次</td>
+      <td style="font-size:12px;line-height:1.5">${renderBalTypeTag(r.change_type, r.change_label)}<div class="dim" style="margin-top:2px">${esc(r.note || '')}</div></td>
+    </tr>`;
+  }).join('');
+}
+async function loadBalHistModal(){
+  const tbody = document.getElementById('balHistTbody');
+  const sub = document.getElementById('balHistSub');
+  const isPoolMode = !balHistAccId;
+  tbody.innerHTML = `<tr><td colspan="${isPoolMode ? 6 : 5}" class="dim">正在加载积分变动流水…</td></tr>`;
+  try{
+    const url = isPoolMode
+      ? '/api/admin/balance-history?limit=300'
+      : '/api/admin/accounts/' + encodeURIComponent(balHistAccId) + '/balance-history?limit=300';
+    const d = await apiFetch(url);
+    const all = Array.isArray(d.history) ? d.history : [];
+    const usage = Array.isArray(d.usage_history) ? d.usage_history : [];
+    const events = Array.isArray(d.event_history) ? d.event_history : [];
+    const abn = Number(d.abnormal_count || events.filter(x => x.change_type === 'external_deduct').length || 0);
+    balHistData = { all, usage, events, abnormalCount: abn };
+    if (isPoolMode){
+      sub.textContent = `全池账号汇总 · 全部 ${all.length} 条 · 对话消耗 ${usage.length} 条 / 签到赠送与异常 ${events.length} 条`;
+    } else {
+      const curBal = d.balance_known ? (fmtBalNum(d.balance) + ' 积分') : '未知';
+      sub.textContent = `账号：${d.account_label || balHistAccLabel} · 当前余额：${curBal} · 全部 ${all.length} 条`;
+    }
+    renderBalHistTab();
+  } catch(e){
+    tbody.innerHTML = `<tr><td colspan="${isPoolMode ? 6 : 5}" class="err">加载失败：${esc(e.message)}</td></tr>`;
+  }
+}
+function openBalHistModal(id, label){
+  balHistAccId = id || '';
+  balHistAccLabel = label || (id ? id : '全池账号');
+  balHistTab = 'all';
+  balHistData = { all: [], usage: [], events: [], abnormalCount: 0 };
+  document.getElementById('balHistTitle').textContent = '积分变动流水 · ' + balHistAccLabel;
+  const clearBtn = document.getElementById('btnBalClearOne');
+  const refBtn = document.getElementById('btnBalRefreshNow');
+  if (clearBtn) clearBtn.style.display = balHistAccId ? '' : 'none';
+  if (refBtn) refBtn.textContent = balHistAccId ? '↻ 立即刷新余额' : '↻ 刷新全部余额';
+  document.getElementById('balHistModal').classList.add('open');
+  loadBalHistModal();
+}
+function closeBalHistModal(){
+  document.getElementById('balHistModal').classList.remove('open');
+}
+async function refreshBalFromModal(){
+  try{
+    if (balHistAccId){
+      const res = await apiFetch('/api/admin/accounts/' + encodeURIComponent(balHistAccId) + '/refresh-balance', { method:'POST' });
+      toast(res.message);
+    } else {
+      const res = await apiFetch('/api/admin/accounts/refresh-balances', { method:'POST' });
+      toast(res.message);
+    }
+    await Promise.all([loadBalHistModal(), loadAccounts(), loadOverview()]);
+  } catch(e){ toast('刷新余额失败: ' + e.message, true); }
+}
+async function clearBalHistFromModal(){
+  if (!balHistAccId) return;
+  if (!confirm(`确定清空账号「${balHistAccLabel}」的全部积分变动流水记录吗？（保留当前余额基准）`)) return;
+  try{
+    const res = await apiFetch('/api/admin/accounts/' + encodeURIComponent(balHistAccId) + '/balance-history', { method:'DELETE' });
+    toast(res.message);
+    await Promise.all([loadBalHistModal(), loadOverview()]);
+  } catch(e){ toast('清空流水失败: ' + e.message, true); }
+}
+
+async function refreshBalances(){
+  try{
+    toast('正在并发刷新全部账号积分余额…');
+    const res = await apiFetch('/api/admin/accounts/refresh-balances', { method:'POST' });
+    toast(res.message);
+    await Promise.all([loadOverview(), loadAccounts()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== mihomo 内核在线下载与机场订阅代理桥 ====== */
+function fmtBytesMB(b){
+  const n = Number(b) || 0;
+  if (n <= 0) return '0 B';
+  if (n < 1024*1024) return (n/1024).toFixed(1) + ' KB';
+  return (n/(1024*1024)).toFixed(2) + ' MB';
+}
+function hasAvailableMihomoLoginNodes(){
+  return !!(cachedMihomo && cachedMihomo.enabled && cachedMihomo.running && Array.isArray(cachedMihomo.nodes) && cachedMihomo.nodes.some(n => n.delay >= 0));
+}
+function fillLoginExitSelect(selEl, forceDefault){
+  if (!selEl) return;
+  const prev = forceDefault ? '' : (selEl.value || '');
+  const mhReady = hasAvailableMihomoLoginNodes();
+  const mhNodes = (cachedMihomo && cachedMihomo.enabled && Array.isArray(cachedMihomo.nodes)) ? cachedMihomo.nodes : [];
+  let html = '';
+  if (mhReady){
+    const nextTxt = cachedMihomo.next_login_node ? `（下一节点：${cachedMihomo.next_login_node}）` : '';
+    html += `<option value="auto">自动轮换登录节点${esc(nextTxt)}</option>`;
+  }
+  html += '<option value="direct">直连（direct）</option>';
+  if (mhNodes.length){
+    html += '<optgroup label="手动指定登录节点（mihomo · 按延迟升序）">';
+    html += mhNodes.map(n => {
+      const delayTxt = n.delay > 0 ? `${n.delay}ms` : (n.delay < 0 ? '超时' : '待测');
+      return `<option value="mihomo:${esc(n.name)}">[机场] ${esc(n.name)} (${delayTxt})</option>`;
+    }).join('');
+    html += '</optgroup>';
+  }
+  const fixedNodes = (cachedProxies || []).filter(n => n.enabled);
+  if (fixedNodes.length){
+    html += '<optgroup label="手动指定自备标准代理（HTTP / SOCKS5）">';
+    html += fixedNodes.map(n => {
+      const latTxt = n.status === 'healthy' ? `${n.latency_ms}ms` : (n.status || '待测');
+      return `<option value="fixed:${esc(n.id)}">[自备] ${esc(n.name)} (${esc(n.protocol.toUpperCase())} · ${latTxt})</option>`;
+    }).join('');
+    html += '</optgroup>';
+  }
+  selEl.innerHTML = html;
+  if (prev && Array.from(selEl.options).some(o => o.value === prev)){
+    selEl.value = prev;
+  } else {
+    selEl.value = mhReady ? 'auto' : 'direct';
+  }
+}
+function parseLoginExitValue(val){
+  const v = String(val || 'direct');
+  if (v === 'auto') return { exit_mode:'auto', proxy_id:'', mihomo_node:'' };
+  if (v.startsWith('mihomo:')) return { exit_mode:'mihomo', mihomo_node:v.slice(7), proxy_id:'' };
+  if (v.startsWith('fixed:')) return { exit_mode:'fixed', proxy_id:v.slice(6), mihomo_node:'' };
+  return { exit_mode:'direct', proxy_id:'', mihomo_node:'' };
+}
+function updateLoginNodeHint(kind, lockedExit){
+  const sel = document.getElementById(kind === 'oauth' ? 'oauthLoginExit' : 'smsLoginExit');
+  const hint = document.getElementById(kind === 'oauth' ? 'oauthLoginNodeHint' : 'smsLoginNodeHint');
+  if (!sel || !hint) return;
+  if (lockedExit){
+    const nextHint = cachedMihomo && cachedMihomo.next_login_node ? `（下次新登录自动切至：${cachedMihomo.next_login_node}）` : '';
+    hint.textContent = `当前会话已锁定登录节点：${lockedExit}${nextHint}`;
+    return;
+  }
+  const v = sel.value || 'direct';
+  if (v === 'auto'){
+    const nextName = (cachedMihomo && cachedMihomo.next_login_node) || '自动挑选健康节点';
+    hint.textContent = `本次登录将使用节点：${nextName}（自动轮换）`;
+  } else if (v.startsWith('mihomo:')){
+    hint.textContent = `本次登录将使用节点：${v.slice(7)}（手动指定）`;
+  } else if (v.startsWith('fixed:')){
+    const found = (cachedProxies || []).find(x => x.id === v.slice(6));
+    hint.textContent = `本次登录将使用节点：${found ? found.name : v.slice(6)}（自备代理）`;
+  } else {
+    hint.textContent = '本次登录将使用节点：直连';
+  }
+}
+function renderMihomoDownloadProgress(dl){
+  const wrap = document.getElementById('mhProgressWrap');
+  const txt = document.getElementById('mhProgressText');
+  const pctEl = document.getElementById('mhProgressPct');
+  const bar = document.getElementById('mhProgressBar');
+  const btn = document.getElementById('btnMhDownload');
+  if (!wrap || !dl) return;
+  if (dl.status === 'idle'){
+    wrap.style.display = 'none';
+    if (btn) btn.disabled = false;
+    return;
+  }
+  wrap.style.display = 'block';
+  const pct = Math.max(0, Math.min(100, Number(dl.percent) || 0));
+  bar.style.width = pct + '%';
+  pctEl.textContent = pct + '%';
+  if (dl.status === 'downloading'){
+    if (btn) btn.disabled = true;
+    bar.style.background = 'var(--green)';
+    const sizeTxt = dl.total_bytes > 0 ? `${fmtBytesMB(dl.downloaded_bytes)} / ${fmtBytesMB(dl.total_bytes)}` : fmtBytesMB(dl.downloaded_bytes);
+    txt.className = 'hl';
+    txt.textContent = `${dl.message || '下载中…'} (${sizeTxt})`;
+  } else if (dl.status === 'done'){
+    if (btn) btn.disabled = false;
+    bar.style.background = 'var(--green)';
+    txt.className = 'ok';
+    txt.textContent = dl.message || 'mihomo 内核下载完成';
+  } else if (dl.status === 'error'){
+    if (btn) btn.disabled = false;
+    bar.style.background = 'var(--red)';
+    txt.className = 'err';
+    txt.textContent = dl.message || dl.error || '下载失败';
+  }
+}
+function renderMihomoSnapshot(ms){
+  if (!ms) return;
+  cachedMihomo = ms;
+  const info = document.getElementById('mhKernelInfo');
+  const btn = document.getElementById('btnMhDownload');
+  if (info){
+    const binBadge = ms.binary_found
+      ? `<span class="st-online">● 已就绪</span> <span class="dim">(${esc(ms.binary_path)})</span>`
+      : `<span class="st-dead">✕ 未检测到内核</span> <span class="dim">(将下载 ${esc(ms.target_version||'v1.19.29')} · ${esc(ms.platform||'')})</span>`;
+    const runBadge = ms.running
+      ? '<span class="st-online">● 进程运行中</span>'
+      : '<span class="dim">○ 进程未运行</span>';
+    const errPart = ms.last_error ? ` · <span class="err">${esc(ms.last_error)}</span>` : '';
+    info.innerHTML = `内核状态：${binBadge} &nbsp;|&nbsp; 运行态：${runBadge}${errPart}`;
+  }
+  if (btn){
+    btn.textContent = ms.binary_found ? '↻ 重新下载 / 更新 mihomo 内核' : '⬇ 一键下载 mihomo 内核';
+  }
+  renderMihomoDownloadProgress(ms.download);
+
+  const subs = Array.isArray(ms.subscriptions) ? ms.subscriptions : ['', '', ''];
+  ['mhSub0','mhSub1','mhSub2'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = subs[i] || '';
+  });
+  const enEl = document.getElementById('mhEnabled');
+  if (enEl) enEl.checked = !!ms.enabled;
+  const apEl = document.getElementById('mhAutoProbe');
+  if (apEl) apEl.checked = ms.auto_probe_enabled !== false;
+  const pmEl = document.getElementById('mhProbeMin');
+  if (pmEl && document.activeElement !== pmEl) pmEl.value = ms.auto_probe_interval_min || 10;
+  const mnEl = document.getElementById('mhMaxNodes');
+  if (mnEl && document.activeElement !== mnEl) mnEl.value = ms.max_nodes || 2000;
+
+  const summaryEl = document.getElementById('mhNodeSummary');
+  if (summaryEl){
+    const fakeTxt = ms.filtered_fake_count > 0 ? `（已过滤 ${ms.filtered_fake_count} 个假节点）` : '';
+    const lastTxt = ms.last_probe_at ? ` · 最近测速 ${ms.last_probe_at}` : '';
+    const probingTxt = ms.probing ? ' · 测速中…' : '';
+    const excludedTxt = ms.excluded_count > 0 ? ` · 已删除 ${ms.excluded_count} 个（可恢复）` : '';
+    summaryEl.textContent = `真实节点 ${ms.total_count||0} 个（可用 ${ms.healthy_count||0} 个）${fakeTxt}${excludedTxt}${lastTxt}${probingTxt}`;
+  }
+  const restoreBtn = document.getElementById('btnMhRestore');
+  if (restoreBtn){
+    const cnt = ms.excluded_count || 0;
+    restoreBtn.style.display = cnt > 0 ? '' : 'none';
+    restoreBtn.textContent = `↺ 恢复已删除节点 (${cnt})`;
+  }
+
+  const tbody = document.getElementById('mhNodesTbody');
+  const nodes = Array.isArray(ms.nodes) ? ms.nodes : [];
+  const chkAll = document.getElementById('mhChkAll');
+  if (chkAll) chkAll.checked = false;
+  if (tbody){
+    if (!nodes.length){
+      tbody.innerHTML = '<tr><td colspan="5" class="dim">尚未导入机场订阅节点；请先下载 mihomo 内核并填入订阅链接。</td></tr>';
+    } else {
+      tbody.innerHTML = nodes.map(n => {
+        const lat = n.delay > 0 ? `<span class="ok">${n.delay} ms</span>` : (n.delay < 0 ? '<span class="err">× 超时</span>' : '<span class="dim">— 待测速</span>');
+        return `<tr>
+          <td><input type="checkbox" class="mh-chk" value="${esc(n.name)}"></td>
+          <td class="hl">${esc(n.name)}</td>
+          <td class="dim">127.0.0.1:${esc(n.port)}</td>
+          <td>${lat}</td>
+          <td class="dim" style="font-size:11px">${esc(n.checked_at || '—')}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+  fillLoginExitSelect(document.getElementById('smsLoginExit'), false);
+  fillLoginExitSelect(document.getElementById('oauthLoginExit'), false);
+  updateLoginNodeHint('sms');
+  updateLoginNodeHint('oauth');
+}
+async function loadMihomoStatus(){
+  try{
+    const ms = await apiFetch('/api/admin/mihomo/status');
+    renderMihomoSnapshot(ms);
+    if (ms.download && ms.download.status === 'downloading'){
+      scheduleMihomoDownloadPoll();
+    }
+  } catch(e){
+    if (!String(e.message).includes('登录')) toast('加载 mihomo 状态失败: ' + e.message, true);
+  }
+}
+function scheduleMihomoDownloadPoll(){
+  clearTimeout(mhDownloadTimer);
+  mhDownloadTimer = setTimeout(async () => {
+    try{
+      const r = await apiFetch('/api/admin/mihomo/download/progress');
+      renderMihomoDownloadProgress(r.download);
+      if (r.download && r.download.status === 'downloading'){
+        scheduleMihomoDownloadPoll();
+      } else {
+        await Promise.all([loadMihomoStatus(), loadOverview()]);
+        if (r.download && r.download.status === 'done') toast(r.download.message || 'mihomo 内核下载完成');
+        else if (r.download && r.download.status === 'error') toast(r.download.message || 'mihomo 下载失败', true);
+      }
+    } catch(_){}
+  }, 600);
+}
+async function startMihomoDownload(){
+  try{
+    const res = await apiFetch('/api/admin/mihomo/download', { method:'POST' });
+    toast(res.message);
+    renderMihomoDownloadProgress(res.download);
+    scheduleMihomoDownloadPoll();
+  } catch(e){ toast('启动下载失败: ' + e.message, true); }
+}
+async function saveMihomoSubscriptions(){
+  const btn = document.getElementById('btnMhSaveSub');
+  const subs = ['mhSub0','mhSub1','mhSub2'].map(id => document.getElementById(id).value.trim());
+  const hasSub = subs.some(s => /^https?:\/\//i.test(s));
+  const enabled = document.getElementById('mhEnabled').checked || hasSub;
+  const auto_probe_enabled = document.getElementById('mhAutoProbe').checked;
+  const auto_probe_interval_min = Math.max(1, Math.min(1440, parseInt(document.getElementById('mhProbeMin').value, 10) || 10));
+  const max_nodes = Math.max(1, Math.min(5000, parseInt(document.getElementById('mhMaxNodes').value, 10) || 2000));
+  if (btn) btn.disabled = true;
+  try{
+    toast('正在保存订阅配置并同步机场节点…');
+    const res = await apiFetch('/api/admin/mihomo/config', {
+      method:'PUT',
+      body: JSON.stringify({ enabled, subscriptions: subs, auto_probe_enabled, auto_probe_interval_min, max_nodes })
+    });
+    toast(res.message);
+    if (res.snapshot) renderMihomoSnapshot(res.snapshot);
+    await Promise.all([loadProxies(), loadOverview()]);
+    setTimeout(() => { loadMihomoStatus(); }, 3500);
+  } catch(e){
+    toast(e.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+function toggleMihomoSelectAll(checked){
+  document.querySelectorAll('.mh-chk').forEach(c => c.checked = checked);
+}
+function selectedMihomoNodeNames(){
+  return Array.from(document.querySelectorAll('.mh-chk:checked')).map(c => c.value);
+}
+async function deleteMihomoNodes(){
+  const names = selectedMihomoNodeNames();
+  if (!names.length){ toast('请先勾选需要删除的机场节点', true); return; }
+  if (!confirm(`确定删除选中的 ${names.length} 个机场节点吗？删除后会释放其本地端口并退出登录轮换，可在「恢复已删除节点」中找回。`)) return;
+  const btn = document.getElementById('btnMhDeleteSel');
+  if (btn) btn.disabled = true;
+  try{
+    toast('正在删除节点并重建 mihomo 监听端口…');
+    const res = await apiFetch('/api/admin/mihomo/nodes/delete', { method:'POST', body: JSON.stringify({ names }) });
+    toast(res.message);
+    if (res.snapshot) renderMihomoSnapshot(res.snapshot);
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){
+    toast('删除节点失败: ' + e.message, true);
+    await loadMihomoStatus();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+let mhToPoolNames = [];
+function mihomoNodesToPool(){
+  const names = selectedMihomoNodeNames();
+  if (!names.length){ toast('请先勾选要加入代理节点池的机场节点', true); return; }
+  mhToPoolNames = names;
+  const allNodes = (cachedMihomo && Array.isArray(cachedMihomo.nodes)) ? cachedMihomo.nodes : [];
+  const picked = allNodes.filter(n => names.includes(n.name));
+  const listEl = document.getElementById('mhToPoolList');
+  listEl.innerHTML = picked.length
+    ? picked.map(n => {
+        const lat = n.delay > 0 ? `<span class="ok">${n.delay} ms</span>` : (n.delay < 0 ? '<span class="err">× 超时</span>' : '<span class="dim">待测速</span>');
+        return `<div class="log-line"><span class="hl">${esc(n.name)}</span> → <span class="dim">127.0.0.1:${esc(n.port)}</span> · ${lat}</div>`;
+      }).join('')
+    : '<div class="dim">所选节点已不在当前列表中，请刷新后重试。</div>';
+  const btn = document.getElementById('btnMhToPoolConfirm');
+  if (btn){ btn.disabled = !picked.length; btn.textContent = `确认加入 (${picked.length})`; }
+  document.getElementById('mhToPoolReport').innerHTML = '';
+  document.getElementById('mhToPoolModal').classList.add('open');
+}
+function closeMihomoToPoolModal(){
+  document.getElementById('mhToPoolModal').classList.remove('open');
+}
+async function submitMihomoNodesToPool(){
+  const names = mhToPoolNames.slice();
+  if (!names.length) return;
+  const btn = document.getElementById('btnMhToPoolConfirm');
+  if (btn){ btn.disabled = true; btn.textContent = '正在加入…'; }
+  try{
+    const res = await apiFetch('/api/admin/mihomo/nodes/to-pool', { method:'POST', body: JSON.stringify({ names }) });
+    toast(res.message);
+    const s = res.summary || {};
+    const items = s.items || [];
+    const statusMap = {
+      added: '<span class="ok">已加入</span>',
+      duplicate: '<span class="warn">已存在</span>',
+      unsupported: '<span class="warn">不支持</span>',
+      invalid: '<span class="err">无效</span>'
+    };
+    document.getElementById('mhToPoolReport').innerHTML = `
+      <div class="ln" style="margin:10px 0 6px">${esc(res.message)}</div>
+      ${items.length ? `<div class="log-box" style="max-height:180px">
+        ${items.map(it => `<div class="log-line">[${statusMap[it.status]||esc(it.status)}] ${esc(it.name||'')}${it.reason ? ' — ' + esc(it.reason) : ''}</div>`).join('')}
+      </div>` : ''}`;
+    document.querySelectorAll('.mh-chk').forEach(c => c.checked = false);
+    const chk = document.getElementById('mhChkAll'); if (chk) chk.checked = false;
+    if (btn) btn.textContent = s.added > 0 ? '✓ 已加入，可关闭' : '无新增，可关闭';
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){
+    toast('加入代理节点池失败: ' + e.message, true);
+    if (btn){ btn.disabled = false; btn.textContent = '确认加入'; }
+  }
+}
+async function restoreMihomoNodes(){
+  if (!confirm('确定恢复全部已删除的机场节点吗？将重新同步订阅并重建监听端口。')) return;
+  const btn = document.getElementById('btnMhRestore');
+  if (btn) btn.disabled = true;
+  try{
+    toast('正在恢复已删除节点并重新同步订阅…');
+    const res = await apiFetch('/api/admin/mihomo/nodes/restore', { method:'POST' });
+    toast(res.message);
+    if (res.snapshot) renderMihomoSnapshot(res.snapshot);
+    await Promise.all([loadProxies(), loadOverview()]);
+    setTimeout(() => { loadMihomoStatus(); }, 3500);
+  } catch(e){
+    toast('恢复节点失败: ' + e.message, true);
+    await loadMihomoStatus();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+async function probeMihomoNodes(){
+  const btn = document.getElementById('btnMhProbe');
+  if (btn) btn.disabled = true;
+  try{
+    toast('正在并发测速全部机场订阅节点…');
+    const res = await apiFetch('/api/admin/mihomo/probe', { method:'POST' });
+    toast(res.message);
+    if (res.snapshot) renderMihomoSnapshot(res.snapshot);
+    await loadOverview();
+  } catch(e){
+    toast('测速失败: ' + e.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ====== 代理管理与三级出口绑定 ====== */
+function fillNodeSelect(selEl, selectedID){
+  if (!cachedProxies.length){
+    selEl.innerHTML = '<option value="">（代理池暂无节点）</option>';
+    return;
+  }
+  selEl.innerHTML = cachedProxies.map(n => {
+    const tag = n.enabled ? '' : ' [已停用]';
+    return `<option value="${esc(n.id)}" ${n.id === selectedID ? 'selected' : ''}>${esc(n.name)} (${esc(n.protocol)} · ${esc(n.masked_url)})${tag}</option>`;
+  }).join('');
+}
+
+function onRegionModeChange(reg){
+  const prefix = reg === 'global' ? 'regGlobal' : 'regCN';
+  const mode = document.getElementById(prefix + 'Mode').value;
+  document.getElementById(prefix + 'Node').style.display = mode === 'fixed' ? 'inline-block' : 'none';
+}
+
+async function loadProxies(){
+  try{
+    const snap = await apiFetch('/api/admin/proxies');
+    cachedProxies = snap.nodes || [];
+
+    // 渲染区域默认出口
+    const cnBind = (snap.regions && snap.regions.cn) || { mode:'direct', proxy_id:'' };
+    const glBind = (snap.regions && snap.regions.global) || { mode:'direct', proxy_id:'' };
+    document.getElementById('regCNMode').value = cnBind.mode || 'direct';
+    document.getElementById('regGlobalMode').value = glBind.mode || 'direct';
+    fillNodeSelect(document.getElementById('regCNNode'), cnBind.proxy_id || '');
+    fillNodeSelect(document.getElementById('regGlobalNode'), glBind.proxy_id || '');
+    onRegionModeChange('cn');
+    onRegionModeChange('global');
+    fillLoginExitSelect(document.getElementById('smsLoginExit'), false);
+    fillLoginExitSelect(document.getElementById('oauthLoginExit'), false);
+    updateLoginNodeHint('sms');
+    updateLoginNodeHint('oauth');
+
+    // 渲染后台测活配置
+    const hc = snap.health || {};
+    document.getElementById('phEnabled').checked = !!hc.enabled;
+    document.getElementById('phURL').value = hc.url || 'https://www.gstatic.com/generate_204';
+    document.getElementById('phInterval').value = hc.interval_sec || 60;
+    document.getElementById('phTimeout').value = hc.timeout_sec || 10;
+
+    // 渲染节点表
+    const tbody = document.getElementById('proxiesTbody');
+    if (!cachedProxies.length){
+      tbody.innerHTML = '<tr><td colspan="7" class="dim">暂无代理节点，点击上方「+ 批量导入代理」添加 HTTP / HTTPS / SOCKS5 节点。</td></tr>';
+      return;
+    }
+    tbody.innerHTML = cachedProxies.map(n => {
+      const lat = n.checked_at ? (n.status === 'healthy' ? `<span class="ok">${n.latency_ms} ms</span>` : '<span class="err">—</span>') : '<span class="dim">—</span>';
+      const boundLabel = n.bound_count + (n.bound_regions && n.bound_regions.length ? ` (+区域:${n.bound_regions.join(',')})` : '');
+      return `<tr>
+        <td>
+          <div class="hl">${esc(n.name)}</div>
+          <div class="dim" style="font-size:11px">${n.checked_at ? '检测于 ' + esc(n.checked_at) : '尚未测活'}</div>
+        </td>
+        <td><span class="badge">${esc(n.protocol.toUpperCase())}</span></td>
+        <td class="dim">${esc(n.masked_url)}</td>
+        <td>${renderProxyStatusDot(n)}</td>
+        <td>${lat}</td>
+        <td>${esc(boundLabel)}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn sm" onclick="probeOneProxy('${esc(n.id)}')">测活</button>
+            <button class="btn sm" onclick="openProxyEditModal('${esc(n.id)}')">编辑</button>
+            <button class="btn sm" onclick="toggleProxyEnabled('${esc(n.id)}', ${!n.enabled})">${n.enabled ? '停用' : '启用'}</button>
+            <button class="btn sm danger" onclick="deleteProxyNode('${esc(n.id)}')">删除</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e){
+    if (!String(e.message).includes('登录')) toast('加载代理池失败: ' + e.message, true);
+  }
+}
+
+async function saveRegionBinding(reg){
+  const prefix = reg === 'global' ? 'regGlobal' : 'regCN';
+  const mode = document.getElementById(prefix + 'Mode').value;
+  const proxy_id = mode === 'fixed' ? document.getElementById(prefix + 'Node').value : '';
+  if (mode === 'fixed' && !proxy_id){ toast('请先在代理池中导入并选择一个节点', true); return; }
+  try{
+    const res = await apiFetch('/api/admin/proxies/regions/' + reg, { method:'PUT', body:JSON.stringify({ mode, proxy_id }) });
+    toast(res.message);
+    await Promise.all([loadProxies(), loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+function openProxyImportModal(){
+  document.getElementById('proxyImportReport').innerHTML = '';
+  document.getElementById('proxyImportModal').classList.add('open');
+}
+function closeProxyImportModal(){
+  document.getElementById('proxyImportModal').classList.remove('open');
+}
+
+async function submitProxyImport(){
+  const text = document.getElementById('proxyImportText').value;
+  if (!text.trim()){ toast('请先粘贴代理地址或订阅内容', true); return; }
+  try{
+    const res = await apiFetch('/api/admin/proxies/import', { method:'POST', body:JSON.stringify({ text }) });
+    toast(res.message);
+    const s = res.summary || {};
+    const items = s.items || [];
+    const statusMap = {
+      added: '<span class="ok">新增</span>',
+      duplicate: '<span class="warn">重复</span>',
+      unsupported: '<span class="warn">不支持</span>',
+      invalid: '<span class="err">无效</span>'
+    };
+    document.getElementById('proxyImportReport').innerHTML = `
+      <div class="ln" style="margin-bottom:6px">${esc(res.message)}</div>
+      <div class="log-box" style="max-height:200px">
+        ${items.map(it => `<div class="log-line">第 ${it.line} 行 [${statusMap[it.status]||esc(it.status)}] ${esc(it.name||'')} ${it.reason ? '— ' + esc(it.reason) : ''}</div>`).join('')}
+      </div>`;
+    if (s.added > 0 && s.invalid === 0 && s.unsupported === 0){
+      document.getElementById('proxyImportText').value = '';
+    }
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+function openProxyEditModal(id){
+  const n = cachedProxies.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('peId').value = n.id;
+  document.getElementById('peName').value = n.name;
+  document.getElementById('peURL').value = n.masked_url;
+  document.getElementById('peEnabled').checked = !!n.enabled;
+  document.getElementById('proxyEditModal').classList.add('open');
+}
+function closeProxyEditModal(){ document.getElementById('proxyEditModal').classList.remove('open'); }
+
+async function saveProxyEdit(){
+  const id = document.getElementById('peId').value;
+  const payload = {
+    name: document.getElementById('peName').value.trim(),
+    url: document.getElementById('peURL').value.trim(),
+    enabled: document.getElementById('peEnabled').checked
+  };
+  try{
+    const res = await apiFetch('/api/admin/proxies/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify(payload) });
+    toast(res.message);
+    closeProxyEditModal();
+    await Promise.all([loadProxies(), loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function toggleProxyEnabled(id, enabled){
+  try{
+    const res = await apiFetch('/api/admin/proxies/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify({ enabled }) });
+    toast(res.message);
+    await Promise.all([loadProxies(), loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function deleteProxyNode(id){
+  if (!confirm('确认删除该代理节点？')) return;
+  try{
+    const res = await apiFetch('/api/admin/proxies/' + encodeURIComponent(id), { method:'DELETE' });
+    toast(res.message);
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function probeOneProxy(id){
+  try{
+    toast('正在检测节点连通性与延迟…');
+    const res = await apiFetch('/api/admin/proxies/' + encodeURIComponent(id) + '/probe', { method:'POST' });
+    toast(res.message, res.node && res.node.status === 'unhealthy');
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function probeAllProxies(){
+  try{
+    toast('正在并发测活全部启用节点…');
+    const res = await apiFetch('/api/admin/proxies/probe-all', { method:'POST' });
+    toast(res.message);
+    await Promise.all([loadProxies(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function saveProxyHealth(){
+  const payload = {
+    enabled: document.getElementById('phEnabled').checked,
+    url: document.getElementById('phURL').value.trim(),
+    interval_sec: parseInt(document.getElementById('phInterval').value, 10) || 60,
+    timeout_sec: parseInt(document.getElementById('phTimeout').value, 10) || 10
+  };
+  try{
+    const res = await apiFetch('/api/admin/proxies/health', { method:'PUT', body:JSON.stringify(payload) });
+    toast(res.message);
+  } catch(e){ toast(e.message, true); }
+}
+
+/* 账号级代理绑定弹窗 */
+async function openAccProxyModal(id){
+  if (!cachedProxies.length) await loadProxies();
+  const acc = cachedAccounts.find(a => a.id === id);
+  if (!acc) return;
+  document.getElementById('apAccId').value = id;
+  document.getElementById('apAccLabel').textContent = `${acc.label} (${acc.region.toUpperCase()})`;
+  const r = acc.proxy_route || { account_mode:'inherit', account_proxy_id:'' };
+  document.getElementById('apMode').value = r.account_mode || 'inherit';
+  fillNodeSelect(document.getElementById('apNodeSel'), r.account_proxy_id || '');
+  onAccProxyModeChange();
+  document.getElementById('accProxyModal').classList.add('open');
+}
+function closeAccProxyModal(){ document.getElementById('accProxyModal').classList.remove('open'); }
+function onAccProxyModeChange(){
+  const mode = document.getElementById('apMode').value;
+  document.getElementById('apNodeField').style.display = mode === 'fixed' ? 'flex' : 'none';
+}
+async function saveAccProxyBinding(){
+  const id = document.getElementById('apAccId').value;
+  const mode = document.getElementById('apMode').value;
+  const proxy_id = mode === 'fixed' ? document.getElementById('apNodeSel').value : '';
+  if (mode === 'fixed' && !proxy_id){ toast('请先在「代理管理」中导入并选择一个代理节点', true); return; }
+  try{
+    const res = await apiFetch('/api/admin/accounts/' + encodeURIComponent(id) + '/proxy', { method:'PUT', body:JSON.stringify({ mode, proxy_id }) });
+    toast(res.message);
+    closeAccProxyModal();
+    await Promise.all([loadAccounts(), loadProxies()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== API Key 独立管理 ====== */
+async function loadAPIKeys(){
+  try{
+    const d = await apiFetch('/api/admin/apikeys');
+    cachedAPIKeys = d.api_keys || [];
+    const tbody = document.getElementById('apiKeysTbody');
+    if (!cachedAPIKeys.length){
+      tbody.innerHTML = '<tr><td colspan="5" class="dim">当前未创建任何 API Key（网关处于免鉴权模式）。点击上方「✦ 随机生成 API Key」即可创建 vKey- 密钥。</td></tr>';
+      return;
+    }
+    tbody.innerHTML = cachedAPIKeys.map(k => {
+      const st = k.enabled ? '<span class="st-online">● 启用</span>' : '<span class="st-disabled">○ 停用</span>';
+      return `<tr>
+        <td class="hl">${esc(k.name)}</td>
+        <td>
+          <span class="mono-key">${esc(k.key)}</span>
+          <button class="btn sm" style="margin-left:6px" onclick="copyText('${esc(k.key)}')">复制</button>
+        </td>
+        <td>${st}</td>
+        <td class="dim">${esc(k.created_at)}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn sm" onclick="renameVKey('${esc(k.id)}', '${esc(k.name)}')">改名</button>
+            <button class="btn sm" onclick="toggleVKey('${esc(k.id)}', ${!k.enabled})">${k.enabled ? '停用' : '启用'}</button>
+            <button class="btn sm danger" onclick="deleteVKey('${esc(k.id)}')">删除</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e){
+    if (!String(e.message).includes('登录')) toast('加载 API Key 失败: ' + e.message, true);
+  }
+}
+
+async function createVKey(){
+  const name = document.getElementById('newKeyName').value.trim();
+  try{
+    const res = await apiFetch('/api/admin/apikeys', { method:'POST', body:JSON.stringify({ name }) });
+    document.getElementById('newKeyName').value = '';
+    toast(res.message + '：' + (res.api_key ? res.api_key.key : ''));
+    await Promise.all([loadAPIKeys(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function renameVKey(id, curName){
+  const name = prompt('请输入新的 API Key 备注名称：', curName);
+  if (name === null || !name.trim()) return;
+  try{
+    await apiFetch('/api/admin/apikeys/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify({ name:name.trim() }) });
+    toast('备注名已更新');
+    await loadAPIKeys();
+  } catch(e){ toast(e.message, true); }
+}
+
+async function toggleVKey(id, enabled){
+  try{
+    await apiFetch('/api/admin/apikeys/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify({ enabled }) });
+    toast(enabled ? 'API Key 已启用' : 'API Key 已停用');
+    await loadAPIKeys();
+  } catch(e){ toast(e.message, true); }
+}
+
+async function deleteVKey(id){
+  if (!confirm('确认删除该 API Key？删除后使用此密钥的客户端将无法访问网关。')) return;
+  try{
+    await apiFetch('/api/admin/apikeys/' + encodeURIComponent(id), { method:'DELETE' });
+    toast('API Key 已删除');
+    await Promise.all([loadAPIKeys(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== 签到与任务 ====== */
+async function checkinOne(id){
+  try{
+    const res = await apiFetch('/api/admin/checkin/run', { method:'POST', body:JSON.stringify({ account_id:id }) });
+    toast(res.message);
+    await Promise.all([loadAccounts(), loadCheckinHistory(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function runCheckinAll(){
+  try{
+    toast('正在执行全量签到任务…');
+    const res = await apiFetch('/api/admin/checkin/run', { method:'POST', body:JSON.stringify({}) });
+    toast(res.message);
+    await Promise.all([loadCheckinHistory(), loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function loadCheckinHistory(){
+  try{
+    const d = await apiFetch('/api/admin/checkin/history?limit=100');
+    if (d.config){
+      document.getElementById('ciEnabled').checked = !!d.config.enabled;
+      document.getElementById('ciTime').value = d.config.time || '08:30';
+    }
+    const list = d.history || [];
+    const tbody = document.getElementById('checkinTbody');
+    if (!list.length){
+      tbody.innerHTML = '<tr><td colspan="8" class="dim">暂无签到历史记录</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(r => {
+      const stCls = r.status === 'done' || r.status === 'already' ? 'ok' : (r.status === 'failed' ? 'err' : 'dim');
+      return `<tr>
+        <td class="dim">${esc(r.time)}</td>
+        <td class="hl">${esc(r.account_label || r.account_id)}</td>
+        <td>${r.region === 'global' ? '<span class="badge global">Global</span>' : '<span class="badge cn">CN</span>'}</td>
+        <td>${r.source === 'auto' ? '自动定时' : '手动触发'}</td>
+        <td class="${stCls}">${esc(r.status)}</td>
+        <td>${r.points > 0 ? '+' + r.points : '0'}</td>
+        <td>${r.active_reported ? '<span class="ok">已上报</span>' : '<span class="dim">—</span>'}</td>
+        <td>${esc(r.message)}</td>
+      </tr>`;
+    }).join('');
+  } catch(e){ if (!String(e.message).includes('登录')) toast('加载签到历史失败: ' + e.message, true); }
+}
+
+async function saveCheckinConfig(){
+  try{
+    const enabled = document.getElementById('ciEnabled').checked;
+    const time = document.getElementById('ciTime').value || '08:30';
+    const res = await apiFetch('/api/admin/settings', { method:'PUT', body:JSON.stringify({ checkin:{ enabled, time } }) });
+    toast(res.message);
+    await loadOverview();
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== 模型路由 ====== */
+async function loadModels(){
+  try{
+    const d = await apiFetch('/api/admin/models');
+    cachedRouting = d.routing || { prefix_mode:'both', disabled_models:[], aliases:{} };
+    document.getElementById('prefixModeSel').value = cachedRouting.prefix_mode || 'both';
+    renderAliases();
+
+    const list = (d.models || []).filter(m => !m.is_alias);
+    cachedModels = list;
+    const syncSt = d.sync_status || {};
+    const renderRegionSync = (key, title) => {
+      const s = syncSt[key] || {};
+      if (!s.has_account) return `<span class="dim">${title}：无有效启用账号（目录为空）</span>`;
+      if (s.error_message) return `<span class="err">${title}：同步失败 — ${esc(s.error_message)}</span>`;
+      if (s.model_count > 0) return `<span class="ok">${title}：已实时同步 ${s.model_count} 个模型${s.last_sync_at ? '（' + esc(s.last_sync_at) + '）' : ''}</span>`;
+      return `<span class="warn">${title}：待同步（点击上方「实时同步双区模型」）</span>`;
+    };
+    const syncEl = document.getElementById('modelSyncStatus');
+    if (syncEl){
+      syncEl.innerHTML = renderRegionSync('cn', '国内版 (CN)') + ' &nbsp;|&nbsp; ' + renderRegionSync('global', '国际版 (Global)');
+    }
+
+    const tbody = document.getElementById('modelsTbody');
+    if (!list.length){
+      tbody.innerHTML = '<tr><td colspan="8" class="dim">当前暂无已同步的模型目录（仅在存在已登录且启用账号时实时同步上游模型，不预置静态列表）。</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(m => {
+      const feats = [m.is_reasoning ? '推理' : '', m.supports_images ? '视觉' : ''].filter(Boolean).join(' / ') || '文本/工具';
+      const st = m.disabled ? '<span class="st-disabled">○ 已禁用</span>' : '<span class="st-online">● 启用</span>';
+      return `<tr>
+        <td class="hl">${esc(m.id)}</td>
+        <td>${esc(m.raw_model)}</td>
+        <td>${m.region === 'global' ? '<span class="badge global">Global</span>' : '<span class="badge cn">CN</span>'}</td>
+        <td>${esc(m.credit_level || '—')}</td>
+        <td>${m.context_window ? Math.round(m.context_window/1000) + 'K' : '—'}</td>
+        <td class="dim">${feats}</td>
+        <td>${st}</td>
+        <td><button class="btn sm" onclick="toggleModelDisabled('${esc(m.id)}', ${!m.disabled})">${m.disabled ? '启用' : '禁用'}</button></td>
+      </tr>`;
+    }).join('');
+  } catch(e){ if (!String(e.message).includes('登录')) toast('加载模型目录失败: ' + e.message, true); }
+}
+
+function renderAliases(){
+  const wrap = document.getElementById('aliasListWrap');
+  const entries = Object.entries(cachedRouting.aliases || {});
+  if (!entries.length){ wrap.innerHTML = '<div class="dim">暂无自定义别名</div>'; return; }
+  wrap.innerHTML = `<table class="data">
+    <tr><th>别名</th><th>映射目标（自动负载均衡）</th><th>操作</th></tr>
+    ${entries.map(([k,v]) => `<tr>
+      <td class="hl">${esc(k)}</td>
+      <td>${esc((v||[]).join(', '))}</td>
+      <td><button class="btn sm danger" onclick="deleteAlias('${esc(k)}')">删除</button></td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+async function addOrUpdateAlias(){
+  const name = document.getElementById('aliasNameInput').value.trim();
+  const rawTargets = document.getElementById('aliasTargetsInput').value.trim();
+  if (!name || !rawTargets){ toast('请填写别名和目标模型', true); return; }
+  const targets = rawTargets.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
+  cachedRouting.aliases = Object.assign({}, cachedRouting.aliases || {});
+  cachedRouting.aliases[name] = targets;
+  document.getElementById('aliasNameInput').value = '';
+  document.getElementById('aliasTargetsInput').value = '';
+  await saveRoutingFromUI();
+}
+async function deleteAlias(name){
+  const next = Object.assign({}, cachedRouting.aliases || {});
+  delete next[name];
+  cachedRouting.aliases = next;
+  await saveRoutingFromUI();
+}
+async function toggleModelDisabled(modelID, disable){
+  const set = new Set(cachedRouting.disabled_models || []);
+  if (disable) set.add(modelID); else set.delete(modelID);
+  cachedRouting.disabled_models = Array.from(set);
+  await saveRoutingFromUI();
+}
+async function saveRoutingFromUI(){
+  try{
+    cachedRouting.prefix_mode = document.getElementById('prefixModeSel').value;
+    const res = await apiFetch('/api/admin/models/routing', { method:'PUT', body:JSON.stringify(cachedRouting) });
+    toast(res.message);
+    await Promise.all([loadModels(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+async function refreshAllModels(){
+  try{
+    toast('正在向双区上游实时同步模型目录…');
+    const res = await apiFetch('/api/admin/models/refresh', { method:'POST' });
+    toast(res.message);
+    await Promise.all([loadModels(), loadOverview()]);
+  } catch(e){
+    toast(e.message, true);
+    await loadModels();
+  }
+}
+
+/* ====== 系统设置与日志 ====== */
+async function loadSettings(){
+  try{
+    const s = await apiFetch('/api/admin/settings');
+    document.getElementById('setListen').value = s.listen || '';
+    document.getElementById('setLogLevel').value = s.log_level || 'info';
+    document.getElementById('setBaseCN').value = (s.upstream && s.upstream.cn_base_url) || '';
+    document.getElementById('setBaseGlobal').value = (s.upstream && s.upstream.global_base_url) || '';
+  } catch(e){ if (!String(e.message).includes('登录')) toast('加载设置失败: ' + e.message, true); }
+}
+
+async function saveSettings(){
+  try{
+    const payload = {
+      listen: document.getElementById('setListen').value.trim(),
+      log_level: document.getElementById('setLogLevel').value,
+      upstream: {
+        cn_base_url: document.getElementById('setBaseCN').value.trim(),
+        global_base_url: document.getElementById('setBaseGlobal').value.trim()
+      }
+    };
+    const res = await apiFetch('/api/admin/settings', { method:'PUT', body:JSON.stringify(payload) });
+    toast(res.message);
+    await loadOverview();
+  } catch(e){ toast('保存设置失败: ' + e.message, true); }
+}
+
+async function loadLogs(){
+  try{
+    const d = await apiFetch('/api/admin/logs?limit=150');
+    const box = document.getElementById('logBox');
+    const logs = d.logs || [];
+    if (!logs.length){ box.innerHTML = '<div class="dim">暂无运行日志</div>'; return; }
+    box.innerHTML = logs.map(l => `<div class="log-line log-${esc(l.level)}">${esc(l.time)} [${esc(l.level)}] [${esc(l.module)}] ${esc(l.message)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  } catch(e){ if (!String(e.message).includes('登录')) toast('获取日志失败: ' + e.message, true); }
+}
+async function clearServerLogs(){
+  try{
+    await apiFetch('/api/admin/logs', { method:'DELETE' });
+    toast('运行日志已清空');
+    await loadLogs();
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== 添加账号与编辑别名 ====== */
+async function openAddModal(mode){
+  document.getElementById('addModal').classList.add('open');
+  switchAddMode(mode || 'sms');
+  await Promise.all([loadProxies(), loadMihomoStatus()]);
+  fillLoginExitSelect(document.getElementById('smsLoginExit'), true);
+  fillLoginExitSelect(document.getElementById('oauthLoginExit'), true);
+  updateLoginNodeHint('sms');
+  updateLoginNodeHint('oauth');
+}
+function closeAddModal(){ document.getElementById('addModal').classList.remove('open'); }
+function switchAddMode(mode){
+  ['sms','oauth','json'].forEach(m => {
+    document.getElementById('addTab' + m[0].toUpperCase() + m.slice(1)).classList.toggle('active', m === mode);
+    document.getElementById('addPane' + m[0].toUpperCase() + m.slice(1)).style.display = m === mode ? 'block' : 'none';
+  });
+}
+
+async function sendSMSCode(){
+  const phone = document.getElementById('smsPhone').value.trim();
+  const statusEl = document.getElementById('smsStatus');
+  if (!phone){ toast('请先输入手机号', true); return; }
+  const exitCfg = parseLoginExitValue(document.getElementById('smsLoginExit').value);
+  const btn = document.getElementById('btnSendSms');
+  btn.disabled = true;
+  statusEl.textContent = '正在向国内版上游请求发送短信验证码…';
+  try{
+    const res = await apiFetch('/api/admin/accounts/sms/send', {
+      method:'POST',
+      body:JSON.stringify(Object.assign({ phone }, exitCfg))
+    });
+    smsDeviceID = res.device_id || '';
+    if (res.next_login_node && cachedMihomo) cachedMihomo.next_login_node = res.next_login_node;
+    if (res.used_exit) updateLoginNodeHint('sms', res.used_exit);
+    statusEl.innerHTML = '<span class="ok">' + esc(res.message) + '</span>';
+    toast(res.message);
+  } catch(e){
+    statusEl.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    toast(e.message, true);
+  } finally { btn.disabled = false; }
+}
+
+async function verifySMSLogin(){
+  const phone = document.getElementById('smsPhone').value.trim();
+  const code = document.getElementById('smsCode').value.trim();
+  const alias = document.getElementById('smsAlias').value.trim();
+  const exitCfg = parseLoginExitValue(document.getElementById('smsLoginExit').value);
+  try{
+    const res = await apiFetch('/api/admin/accounts/sms/verify', {
+      method:'POST',
+      body:JSON.stringify(Object.assign({ phone, code, device_id:smsDeviceID, alias }, exitCfg))
+    });
+    if (res.next_login_node && cachedMihomo) cachedMihomo.next_login_node = res.next_login_node;
+    toast(res.message);
+    closeAddModal();
+    await Promise.all([loadAccounts(), loadOverview(), loadMihomoStatus()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+function loadAliyunSdk(){
+  if (typeof window.initAliyunCaptcha === 'function') return Promise.resolve();
+  if (aliyunSdkPromise) return aliyunSdkPromise;
+  aliyunSdkPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js';
+    s.onload = () => typeof window.initAliyunCaptcha === 'function' ? resolve() : reject(new Error('阿里云滑块组件初始化异常'));
+    s.onerror = () => { aliyunSdkPromise = null; reject(new Error('加载阿里云滑块脚本失败，请检查网络或在下方手动填入参数')); };
+    document.head.appendChild(s);
+  });
+  return aliyunSdkPromise;
+}
+function extractCaptchaParam(p){
+  if (typeof p === 'string') return p;
+  if (p && typeof p.captchaVerifyParam === 'string') return p.captchaVerifyParam;
+  if (p && typeof p.verifyParam === 'string') return p.verifyParam;
+  return '';
+}
+
+async function startOAuthFlow(provider){
+  const statusEl = document.getElementById('oauthStatus');
+  statusEl.innerHTML = '<span class="warn">正在拉取国际版风控验证配置…</span>';
+  const exitCfg = parseLoginExitValue(document.getElementById('oauthLoginExit').value);
+  const qs = new URLSearchParams({ exit_mode: exitCfg.exit_mode, proxy_id: exitCfg.proxy_id, mihomo_node: exitCfg.mihomo_node }).toString();
+  try{
+    const confRes = await apiFetch('/api/admin/accounts/oauth/captcha?' + qs);
+    const c = confRes.captcha || {};
+    if (!c.scene_id) throw new Error('上游未下发滑块参数，请尝试改用凭证 JSON 导入');
+    const gen = ++captchaGen;
+    const host = document.getElementById('oauthCaptchaHost');
+    host.innerHTML = '';
+    const elDiv = document.createElement('div');
+    elDiv.id = 'ac-captcha-el-' + gen;
+    const trigBtn = document.createElement('button');
+    trigBtn.id = 'ac-captcha-btn-' + gen;
+    trigBtn.type = 'button';
+    trigBtn.style.display = 'none';
+    host.appendChild(elDiv);
+    host.appendChild(trigBtn);
+
+    window.AliyunCaptchaConfig = { region: c.region || 'ga', prefix: c.prefix };
+    await loadAliyunSdk();
+    statusEl.innerHTML = '<span class="ok">正在拉起阿里云人机滑块验证，请完成滑动…</span>';
+
+    await new Promise((resolve, reject) => {
+      window.initAliyunCaptcha({
+        SceneId: c.scene_id,
+        mode: 'popup',
+        language: 'zh-CN',
+        element: '#' + elDiv.id,
+        button: '#' + trigBtn.id,
+        slideStyle: { width: 360, height: 40 },
+        getInstance: () => resolve(),
+        captchaVerifyCallback: async (param) => {
+          const val = extractCaptchaParam(param);
+          if (!val) return { captchaResult:false, bizResult:false };
+          const ok = await requestOAuthAuthURL(provider, val);
+          return { captchaResult: ok, bizResult: ok };
+        },
+        onError: (err) => reject(new Error((err && err.message) || '滑块验证组件出错'))
+      });
+    });
+    await new Promise(r => setTimeout(r, 1800));
+    if (gen === captchaGen) trigBtn.click();
+  } catch(e){
+    statusEl.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    toast(e.message, true);
+  }
+}
+
+async function startOAuthWithManualParam(provider){
+  const param = document.getElementById('manualCaptchaParam').value.trim();
+  if (!param){ toast('请先粘贴人机验证参数', true); return; }
+  await requestOAuthAuthURL(provider, param);
+}
+async function requestOAuthAuthURL(provider, captchaParam){
+  const statusEl = document.getElementById('oauthStatus');
+  const exitCfg = parseLoginExitValue(document.getElementById('oauthLoginExit').value);
+  try{
+    const res = await apiFetch('/api/admin/accounts/oauth/start', {
+      method:'POST',
+      body:JSON.stringify(Object.assign({ provider, ali_captcha_verify_param:captchaParam }, exitCfg))
+    });
+    oauthSessionID = res.session_id;
+    if (res.next_login_node && cachedMihomo) cachedMihomo.next_login_node = res.next_login_node;
+    if (res.used_exit) updateLoginNodeHint('oauth', res.used_exit);
+    document.getElementById('oauthAuthUrl').value = res.auth_url;
+    document.getElementById('oauthOpenLink').href = res.auth_url;
+    document.getElementById('oauthAuthUrlBox').style.display = 'block';
+    statusEl.innerHTML = '<span class="ok">' + esc(res.message) + '</span>';
+    window.open(res.auth_url, '_blank', 'noopener');
+    return true;
+  } catch(e){
+    statusEl.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    toast(e.message, true);
+    return false;
+  }
+}
+async function submitOAuthCallback(){
+  const callback_url = document.getElementById('oauthCallbackInput').value.trim();
+  const alias = document.getElementById('oauthAlias').value.trim();
+  const exitCfg = parseLoginExitValue(document.getElementById('oauthLoginExit').value);
+  if (!oauthSessionID){ toast('请先发起 Zai 或 Google 网页授权', true); return; }
+  if (!callback_url){ toast('请粘贴完整的 localhost 回调链接', true); return; }
+  try{
+    const res = await apiFetch('/api/admin/accounts/oauth/callback', {
+      method:'POST',
+      body:JSON.stringify(Object.assign({ session_id:oauthSessionID, callback_url, alias }, exitCfg))
+    });
+    if (res.next_login_node && cachedMihomo) cachedMihomo.next_login_node = res.next_login_node;
+    toast(res.message);
+    closeAddModal();
+    await Promise.all([loadAccounts(), loadOverview(), loadMihomoStatus()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function importAccountJSON(){
+  const payload = {
+    region: document.getElementById('impRegion').value,
+    alias: document.getElementById('impAlias').value.trim(),
+    note: document.getElementById('impNote').value.trim(),
+    raw: document.getElementById('impRaw').value.trim()
+  };
+  try{
+    const res = await apiFetch('/api/admin/accounts/import', { method:'POST', body:JSON.stringify(payload) });
+    toast(res.message);
+    document.getElementById('impRaw').value = '';
+    closeAddModal();
+    await Promise.all([loadAccounts(), loadOverview()]);
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== 账号批量导入 / 导出 ====== */
+async function exportAccounts(){
+  const ids = selectedAccountIDs();
+  const total = (cachedAccounts || []).length;
+  let target, tip;
+  if (ids.length){
+    tip = `将导出勾选的 ${ids.length} 个账号的完整凭证（含访问令牌）到 JSON 备份文件，请妥善保管，确认继续？`;
+    target = ids;
+  } else {
+    if (!total){ toast('当前账号池为空，没有可导出的账号', true); return; }
+    tip = `未勾选任何账号，将导出全部 ${total} 个账号的完整凭证（含访问令牌），确认继续？`;
+    target = [];
+  }
+  if (!confirm(tip)) return;
+  try{
+    const resp = await fetch('/api/admin/accounts/export', {
+      method:'POST',
+      credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ ids: target })
+    });
+    if (!resp.ok){
+      const data = await resp.json().catch(() => ({}));
+      throw new Error(data.error || ('导出失败 HTTP ' + resp.status));
+    }
+    const blob = await resp.blob();
+    const disposition = resp.headers.get('Content-Disposition') || '';
+    const m = disposition.match(/filename="?([^";]+)"?/);
+    const name = (m && m[1]) || ('autoclaw-accounts-' + new Date().toISOString().slice(0,19).replace(/[-:T]/g,'') + '.json');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+    toast(`已导出 ${target.length || total} 个账号，浏览器已开始下载备份文件`);
+  } catch(e){ toast(e.message, true); }
+}
+
+function openBulkImportModal(){
+  document.getElementById('bulkImpResult').innerHTML = '';
+  document.getElementById('bulkImpFile').value = '';
+  document.getElementById('bulkImportModal').classList.add('open');
+}
+function closeBulkImportModal(){ document.getElementById('bulkImportModal').classList.remove('open'); }
+
+function readBulkImportFile(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { document.getElementById('bulkImpRaw').value = String(reader.result || ''); };
+  reader.onerror = () => toast('读取文件失败: ' + (reader.error && reader.error.message), true);
+  reader.readAsText(file, 'utf-8');
+}
+
+async function submitBulkImport(){
+  const raw = document.getElementById('bulkImpRaw').value.trim();
+  if (!raw){ toast('请先粘贴或选择批量凭证内容', true); return; }
+  const btn = document.getElementById('bulkImpSubmit');
+  btn.disabled = true;
+  btn.textContent = '正在导入…';
+  try{
+    const res = await apiFetch('/api/admin/accounts/import-batch', {
+      method:'POST',
+      body:JSON.stringify({
+        raw,
+        region: document.getElementById('bulkImpRegion').value,
+        on_conflict: document.getElementById('bulkImpConflict').value
+      })
+    });
+    renderBulkImportResult(res.summary);
+    toast(res.message, !!(res.summary && res.summary.failed > 0));
+    document.getElementById('bulkImpRaw').value = '';
+    document.getElementById('bulkImpFile').value = '';
+    await Promise.all([loadAccounts(), loadOverview()]);
+  } catch(e){
+    document.getElementById('bulkImpResult').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '开始批量导入';
+  }
+}
+
+function renderBulkImportResult(summary){
+  const box = document.getElementById('bulkImpResult');
+  if (!summary){ box.innerHTML = ''; return; }
+  const parts = [];
+  parts.push(`<div>新增 <span class="ok">${summary.added}</span> · 更新 <span class="ok">${summary.updated}</span> · 跳过 <span class="warn">${summary.skipped}</span> · 失败 <span class="err">${summary.failed}</span>（共 ${summary.total} 条）</div>`);
+  const details = (summary.items || []).filter(it => it.status === 'failed' || it.status === 'skipped');
+  if (details.length){
+    parts.push('<div class="dim" style="font-size:12px;margin-top:8px">未入库条目明细：</div>');
+    const rows = details.slice(0, 100).map(it =>
+      `<div class="ln" style="font-size:12px">#${it.index} <span class="dim">[${it.status}]</span> ${esc(it.label || it.id || '未命名')} — ${esc(it.error || '')}</div>`).join('');
+    parts.push(`<div style="max-height:180px;overflow:auto">${rows}</div>`);
+    if (details.length > 100) parts.push(`<div class="dim" style="font-size:12px">… 其余 ${details.length - 100} 条明细已省略</div>`);
+  } else {
+    parts.push('<div class="ok" style="font-size:12px;margin-top:6px">全部条目均已成功导入</div>');
+  }
+  box.innerHTML = parts.join('');
+}
+
+function openEditModal(id){
+  const acc = cachedAccounts.find(a => a.id === id);
+  if (!acc) return;
+  document.getElementById('editAccId').value = id;
+  document.getElementById('editAlias').value = acc.alias || '';
+  document.getElementById('editNote').value = acc.note || '';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal(){ document.getElementById('editModal').classList.remove('open'); }
+async function saveEditAccount(){
+  const id = document.getElementById('editAccId').value;
+  const alias = document.getElementById('editAlias').value.trim();
+  const note = document.getElementById('editNote').value.trim();
+  try{
+    await apiFetch('/api/admin/accounts/' + encodeURIComponent(id), { method:'PUT', body:JSON.stringify({ alias, note }) });
+    toast('账号别名与备注已保存');
+    closeEditModal();
+    await loadAccounts();
+  } catch(e){ toast(e.message, true); }
+}
+
+/* ====== 交互式命令行 ====== */
+const cliHistory = document.getElementById('cliHistory');
+const cliInput = document.getElementById('cliInput');
+function cliPrint(html){
+  const d = document.createElement('div');
+  d.className = 'ln';
+  d.innerHTML = html;
+  cliHistory.appendChild(d);
+  cliHistory.scrollTop = cliHistory.scrollHeight;
+}
+
+const CLI_COMMANDS = {
+  async help(){
+    cliPrint(`<div class="help-grid">
+      <b>status</b><span>查看网关双区账号池、代理池与运行概况</span>
+      <b>accounts</b><span>列出全部账号、区域、状态、出口与积分</span>
+      <b>proxies</b><span>列出代理池节点健康状态与延迟</span>
+      <b>apikeys</b><span>查看当前网关 API Key 列表</span>
+      <b>quota</b><span>立即刷新全部账号余额并汇总总积分</span>
+      <b>checkin</b><span>立即触发全部启用账号每日签到</span>
+      <b>models</b><span>列出双区可用模型与别名路由</span>
+      <b>logs</b><span>输出最近 15 条运行日志</span>
+      <b>theme</b><span>切换配色（green / amber / cyan）</span>
+      <b>clear</b><span>清空终端交互记录</span>
+    </div>`);
+  },
+  async status(){
+    const d = await apiFetch('/api/admin/overview');
+    const s = d.stats || {};
+    const ps = d.proxy_stats || {};
+    cliPrint(`<span class="ok">● 运行正常</span> | 监听 <span class="hl">${esc(d.listen)}</span> | 在线 <span class="ok">${s.ready_total}</span>/${s.total} | 代理 <span class="ok">${ps.healthy||0}</span>/${ps.total||0} | 总积分 <span class="hl">${Math.round(s.total_balance||0)}</span>`);
+  },
+  async accounts(){
+    const d = await apiFetch('/api/admin/accounts');
+    const list = d.accounts || [];
+    if (!list.length){ cliPrint('<span class="dim">账号池为空</span>'); return; }
+    cliPrint(list.map(a => `${renderStatusDot(a)} <span class="hl">${esc(a.label)}</span> [${esc(a.region)}] 出口:${esc((a.proxy_route&&a.proxy_route.summary)||'直连')} 积分:${a.balance_known ? Math.round(a.balance) : '—'}`).join('<br>'));
+  },
+  async proxies(){
+    const s = await apiFetch('/api/admin/proxies');
+    const list = s.nodes || [];
+    if (!list.length){ cliPrint('<span class="dim">代理池暂无节点</span>'); return; }
+    cliPrint(list.map(n => `${renderProxyStatusDot(n)} <span class="hl">${esc(n.name)}</span> (${esc(n.masked_url)}) 延迟:${n.latency_ms}ms 绑定:${n.bound_count}`).join('<br>'));
+  },
+  async apikeys(){
+    const d = await apiFetch('/api/admin/apikeys');
+    const list = d.api_keys || [];
+    if (!list.length){ cliPrint('<span class="dim">未配置 API Key（免鉴权模式）</span>'); return; }
+    cliPrint(list.map(k => `${k.enabled?'<span class="ok">●</span>':'<span class="dim">○</span>'} <span class="hl">${esc(k.name)}</span> ${esc(k.key)}`).join('<br>'));
+  },
+  async quota(){
+    cliPrint('<span class="dim">正在并发刷新全部账号余额…</span>');
+    const r = await apiFetch('/api/admin/accounts/refresh-balances', { method:'POST' });
+    cliPrint(`<span class="ok">${esc(r.message)}</span>，账号池当前总积分：<span class="hl">${Math.round((r.stats && r.stats.total_balance)||0)}</span>`);
+    loadOverview();
+  },
+  async checkin(){
+    cliPrint('<span class="dim">正在执行全量每日签到…</span>');
+    const r = await apiFetch('/api/admin/checkin/run', { method:'POST', body:JSON.stringify({}) });
+    cliPrint(`<span class="ok">${esc(r.message)}</span>`);
+    (r.results || []).forEach(x => cliPrint(`  - ${esc(x.account_label)} [${esc(x.status)}]: ${esc(x.message)}`));
+    loadOverview();
+  },
+  async models(){
+    const d = await apiFetch('/api/admin/models');
+    const list = d.models || [];
+    cliPrint(`共发现 <span class="hl">${list.length}</span> 条模型/别名：` + list.slice(0, 20).map(m => `<span class="badge ${m.region}">${esc(m.id)}</span>`).join(' '));
+  },
+  async logs(){
+    const d = await apiFetch('/api/admin/logs?limit=15');
+    const logs = d.logs || [];
+    if (!logs.length){ cliPrint('<span class="dim">暂无日志</span>'); return; }
+    cliPrint(logs.map(l => `<span class="dim">${esc(l.time)}</span> [${esc(l.level)}] [${esc(l.module)}] ${esc(l.message)}`).join('<br>'));
+  },
+  async theme(args){
+    const order = ['green','amber','cyan'];
+    const target = args[0] && THEMES[args[0]] ? args[0] : order[(order.indexOf(currentTheme)+1)%order.length];
+    applyTheme(target);
+    cliPrint(`终端配色已切换为 <span class="hl">${target}</span>`);
+  },
+  async clear(){ cliHistory.innerHTML = ''; }
+};
+
+cliInput.addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  const raw = cliInput.value.trim();
+  cliInput.value = '';
+  cliPrint(`<span class="ps">vilk@autoclaw2api</span> <span class="path">~/autoclaw2api</span> $ <span class="cmd">${esc(raw)}</span>`);
+  if (!raw) return;
+  const parts = raw.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  if (!CLI_COMMANDS[cmd]){
+    cliPrint(`<span class="err">zsh: command not found: ${esc(cmd)}</span> <span class="dim">— 输入 help 查看可用命令</span>`);
+    return;
+  }
+  try{ await CLI_COMMANDS[cmd](parts.slice(1)); } catch(err){ cliPrint(`<span class="err">执行失败: ${esc(err.message)}</span>`); }
+});
+
+async function refreshAll(){
+  await Promise.all([loadAPIKeys(), loadModels(), loadMihomoStatus()]);
+  await Promise.all([loadOverview(), loadAccounts(), loadProxies()]);
+}
+
+applyTheme(currentTheme);
+checkPanelAuthAndBoot();
+setInterval(() => {
+  if (document.getElementById('authGate').classList.contains('open')) return;
+  if (document.getElementById('tab-overview').classList.contains('active')) loadOverview();
+  if (document.getElementById('tab-settings').classList.contains('active')) loadLogs();
+}, 15000);
+</script>
+</body>
+</html>

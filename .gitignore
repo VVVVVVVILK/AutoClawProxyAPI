@@ -1,0 +1,42 @@
+# 编译产物、外置内核与发布包
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+autoclaw2api
+/mihomo
+/mihomo.exe
+*.part
+dist/
+bin/
+build/
+
+# 本地工具与规划文件（不入库）
+.zcode/
+.zcodeignore
+*.zip
+
+# 运行时配置与敏感凭证文件
+config.json
+proxies.json
+proxypool.json
+mihomo_bridge.json
+balance_history.json
+state.json
+auths/
+data/
+logs/
+autoclawcn-*.json
+autoclawglobal-*.json
+*.log
+*.tmp
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
