@@ -17,6 +17,7 @@ import (
 	"autoclaw2api/internal/gateway"
 	"autoclaw2api/internal/logging"
 	"autoclaw2api/internal/mihomo"
+	_ "autoclaw2api/internal/netx"
 	"autoclaw2api/internal/protocol"
 	"autoclaw2api/internal/proxypool"
 	"autoclaw2api/internal/scheduler"

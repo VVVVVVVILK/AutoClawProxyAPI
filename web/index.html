@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>AutoClaw2API · ~/gateway 控制台</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap">
 <style>
@@ -422,10 +422,324 @@ footer{
 .toast.show{display:block}
 .toast.error{border-color:var(--red);color:var(--red)}
 
-@media(max-width:680px){
-  .screen{padding:14px 12px 20px}
-  .titlebar .right{width:100%;margin-left:0}
+/* 复选框高对比度增强 */
+input[type="checkbox"]{
+  accent-color:var(--green);
+  flex-shrink:0;
+  width:15px;
+  height:15px;
+  cursor:pointer;
 }
+.android-only-tip{
+  display:none;
+  margin-bottom:10px;
+  padding:9px 11px;
+  border-radius:6px;
+  background:rgba(77,208,225,.09);
+  border:1px solid rgba(77,208,225,.42);
+  color:var(--cyan);
+  font-size:12px;
+  line-height:1.55;
+}
+body.is-android-app .android-only-tip{display:block}
+
+/* 移动端底部固定 App 导航栏与更多抽屉（桌面端 > 768px 隐藏） */
+.mobile-bottom-nav,
+.mobile-more-mask{display:none}
+
+@media(max-width:768px){
+  html,body{
+    max-width:100%;
+    overflow-x:hidden;
+    -webkit-text-size-adjust:100%;
+  }
+  body{font-size:13px}
+  .wrap,.term,.screen,.panel-section,.box,.card,.field,.toolbar,.modal,.modal-head,.auth-card,.table-wrap{
+    max-width:100%;
+    min-width:0;
+  }
+  .wrap{
+    margin:0;
+    padding:0;
+  }
+  .term{
+    border:none;
+    border-radius:0;
+    box-shadow:none;
+    background:var(--bg);
+  }
+  /* 隐藏桌面端套娃顶栏、大字 Banner、终端命令行与底部状态条 */
+  .term > .titlebar,
+  .banner-box,
+  .desktop-shell-prompt,
+  .nav,
+  .cli-shell,
+  .statusbar,
+  footer{
+    display:none !important;
+  }
+  .screen{
+    padding:10px 10px calc(78px + env(safe-area-inset-bottom, 0px));
+    min-height:100vh;
+  }
+  .grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin:6px 0 12px;
+  }
+  .card{padding:10px 11px}
+  .card .v{font-size:17px}
+  .box{
+    padding:12px 11px;
+    margin:10px 0;
+  }
+  .box-title{
+    font-size:13.5px;
+    gap:6px;
+  }
+  .form-grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  .toolbar{gap:6px}
+  .toolbar > .dim[style*="margin-left:auto"]{
+    margin-left:0 !important;
+    width:100%;
+  }
+  input[type="text"],input[type="password"],input[type="number"],input[type="time"],select,textarea{
+    min-width:0 !important;
+    max-width:100%;
+    width:100%;
+    font-size:13px;
+  }
+  .btn{
+    padding:6px 10px;
+    font-size:12px;
+    line-height:1.35;
+    color:var(--txt);
+    background:var(--panel2);
+    border-color:var(--border);
+  }
+  .btn.primary{
+    background:rgba(61,220,132,.18);
+    border-color:var(--green);
+    color:var(--green);
+  }
+  .btn.warn{
+    background:rgba(255,200,87,.12);
+    border-color:rgba(255,200,87,.65);
+    color:var(--amber);
+  }
+  .btn.danger{
+    background:rgba(255,107,107,.14);
+    border-color:rgba(255,107,107,.65);
+    color:var(--red);
+  }
+  /* 强制长 URL、API Key、节点地址、日志自动换行，杜绝撑出右边界 */
+  .ln,.dim,.card .sub,.mono-key,.log-line,pre.code,#epChat,#epResp,#epAnth,#epModels,#curlSample{
+    word-break:break-all;
+    overflow-wrap:anywhere;
+  }
+  pre.code{
+    white-space:pre-wrap;
+    font-size:11.5px;
+    padding:8px 10px;
+  }
+  .table-wrap{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  table.data{font-size:12px}
+  table.data th,table.data td{padding:6px 8px 6px 0}
+  /* 登录门禁移动端适配 */
+  .auth-gate{padding:12px}
+  .auth-card .titlebar{padding:9px 12px}
+  .auth-card-body{padding:14px 14px 18px}
+  /* 全部 8 个弹窗手机端约束：限高可滚动 + 吸顶关闭栏 + 高对比度按钮 */
+  .modal-mask{
+    padding:10px;
+    align-items:center;
+    z-index:300;
+  }
+  .modal{
+    width:100% !important;
+    max-width:100% !important;
+    max-height:86vh !important;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:14px;
+    border-radius:10px;
+  }
+  .modal-head{
+    position:sticky;
+    top:-14px;
+    z-index:10;
+    background:var(--panel);
+    margin:-14px -14px 12px;
+    padding:12px 14px 10px;
+    border-bottom:1px dashed var(--dash);
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .modal-head h3{
+    font-size:14px;
+    line-height:1.35;
+    flex:1;
+    min-width:120px;
+  }
+  .modal-head > .btn:last-child,
+  .modal-head .btn-close-modal{
+    background:rgba(255,107,107,.14);
+    border-color:rgba(255,107,107,.55);
+    color:#ffd2d2;
+    font-weight:700;
+    flex-shrink:0;
+  }
+  .modal .field > div[style*="display:flex"],
+  .modal details > div[style*="display:flex"]{
+    flex-wrap:wrap;
+  }
+  .modal .field > div[style*="display:flex"] > input,
+  .modal details > div[style*="display:flex"] > input{
+    flex:1 1 180px;
+  }
+  .modal .tabs-sm button{
+    flex:1 1 auto;
+    text-align:center;
+    padding:6px 8px;
+  }
+  .toast{
+    left:12px;
+    right:12px;
+    bottom:calc(72px + env(safe-area-inset-bottom, 0px));
+    max-width:none;
+    text-align:center;
+  }
+  /* 固定贴底 5 槽 App 导航栏 */
+  .mobile-bottom-nav{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:180;
+    background:#0d1613;
+    border-top:1px solid var(--border);
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 -8px 24px rgba(0,0,0,.48);
+  }
+  .mobile-bottom-nav button{
+    background:transparent;
+    border:none;
+    color:var(--dim);
+    font-family:inherit;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    padding:5px 2px;
+    border-radius:6px;
+    cursor:pointer;
+    min-width:0;
+    white-space:nowrap;
+  }
+  .mobile-bottom-nav button svg{
+    width:19px;
+    height:19px;
+    stroke:currentColor;
+    fill:none;
+    stroke-width:1.9;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    flex-shrink:0;
+  }
+  .mobile-bottom-nav button span{
+    font-size:11px;
+    line-height:1.2;
+    font-weight:600;
+  }
+  .mobile-bottom-nav button.active{
+    color:var(--green);
+    background:rgba(61,220,132,.11);
+  }
+  /* 「更多」底部弹出菜单 */
+  .mobile-more-mask{
+    position:fixed;
+    inset:0;
+    z-index:220;
+    background:rgba(0,0,0,.58);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    padding:0 10px calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-more-mask.open{display:flex}
+  .mobile-more-sheet{
+    width:100%;
+    max-width:460px;
+    background:var(--panel);
+    border:1px solid var(--green);
+    border-radius:10px;
+    padding:12px;
+    box-shadow:0 16px 40px rgba(0,0,0,.65);
+  }
+  .mobile-more-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:8px;
+    margin-bottom:10px;
+    border-bottom:1px dashed var(--dash);
+    color:var(--green);
+    font-size:13px;
+    font-weight:700;
+  }
+  .mobile-more-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .mobile-more-grid button{
+    background:var(--panel2);
+    border:1px solid var(--border);
+    color:var(--txt);
+    font-family:inherit;
+    font-size:12.5px;
+    font-weight:600;
+    padding:10px 6px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .mobile-more-grid button.active{
+    border-color:var(--green);
+    color:var(--green);
+    background:rgba(61,220,132,.14);
+  }
+  .mobile-more-actions{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+    padding-top:8px;
+    border-top:1px dashed var(--dash);
+  }
+}
+
+/* Android WebView 内嵌环境（即便横屏 >768px 也始终保持无双顶栏 App 形态） */
+body.is-android-app .term > .titlebar,
+body.is-android-app .banner-box,
+body.is-android-app .desktop-shell-prompt,
+body.is-android-app .cli-shell,
+body.is-android-app .statusbar,
+body.is-android-app footer{
+  display:none !important;
+}
+body.is-android-app .wrap{margin:0;padding:0;max-width:100%}
+body.is-android-app .term{border:none;border-radius:0;box-shadow:none}
 </style>
 </head>
 <body>
@@ -480,7 +794,7 @@ footer{
       <span class="dot" style="background:#27c93f"></span>
       <span class="t">autoclaw2api: ~/gateway — zsh</span>
       <div class="right">
-        <span id="hdrVersion">v1.1.0</span>
+        <span id="hdrVersion">v1.3.0</span>
         <div class="theme-pills">
           <button class="theme-pill active" data-theme="green" onclick="applyTheme('green')">green</button>
           <button class="theme-pill" data-theme="amber" onclick="applyTheme('amber')">amber</button>
@@ -491,7 +805,7 @@ footer{
     </div>
 
     <div class="screen">
-      <div class="ln"><span class="ps">vilk@autoclaw2api</span> <span class="path">~/autoclaw2api</span> $ <span class="cmd">./autoclaw2api --console</span></div>
+      <div class="ln desktop-shell-prompt"><span class="ps">vilk@autoclaw2api</span> <span class="path">~/autoclaw2api</span> $ <span class="cmd">./autoclaw2api --console</span></div>
 
       <!-- 响应式矢量终端大字 AUTOCLAW 2API（永不错位、无滚动条） -->
       <div class="banner-box" aria-label="AUTOCLAW 2API">
@@ -643,6 +957,7 @@ footer{
 
       <!-- 3. 代理管理（mihomo 登录节点桥 + 日常代理池） -->
       <section id="tab-proxies" class="panel-section">
+        <div class="android-only-tip">Android 手机端默认自动复用系统 VPN（如 Clash / v2rayNG）或下方代理池 / 直连，无需下载桌面版 mihomo 内核。</div>
         <div class="box">
           <div class="box-title">
             <span>mihomo 登录节点桥（专用于登录换票防风控）</span>
@@ -1060,7 +1375,7 @@ footer{
           <label>官方授权链接（如未自动弹出请点击打开）</label>
           <div style="display:flex;gap:8px">
             <input type="text" id="oauthAuthUrl" readonly style="flex:1">
-            <a id="oauthOpenLink" class="btn primary" target="_blank" rel="noopener">打开授权页</a>
+            <a id="oauthOpenLink" class="btn primary" target="_blank" rel="noopener" onclick="return handleExternalAnchorClick(this)">打开授权页</a>
           </div>
         </div>
       </div>
@@ -1187,7 +1502,7 @@ footer{
         <button class="btn sm primary" id="btnBalRefreshNow" onclick="refreshBalFromModal()">↻ 立即刷新余额</button>
         <button class="btn sm danger" id="btnBalClearOne" onclick="clearBalHistFromModal()">清空本号流水</button>
         <button class="btn sm" onclick="loadBalHistModal()">刷新列表</button>
-        <button class="btn sm" onclick="closeBalHistModal()">✕ 关闭</button>
+        <button class="btn sm btn-close-modal" onclick="closeBalHistModal()">✕ 关闭</button>
       </div>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -1309,6 +1624,56 @@ footer{
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 手机端固定底部 App 导航栏（<=768px 显示） -->
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="移动端主导航">
+  <button class="active" data-tab="overview" onclick="switchTab('overview')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>概览</span>
+  </button>
+  <button data-tab="accounts" onclick="switchTab('accounts')">
+    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>账号</span>
+  </button>
+  <button data-tab="proxies" onclick="switchTab('proxies')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+    <span>代理</span>
+  </button>
+  <button data-tab="apikeys" onclick="switchTab('apikeys')">
+    <svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+    <span>密钥</span>
+  </button>
+  <button id="mobileMoreBtn" data-more="1" onclick="toggleMobileMore(true)">
+    <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    <span id="mobileMoreLabel">更多</span>
+  </button>
+</nav>
+
+<!-- 手机端「更多」底部弹层（签到 / 模型 / 设置 / 刷新 / 主题 / 退出） -->
+<div class="mobile-more-mask" id="mobileMoreMask" onclick="if(event.target.id==='mobileMoreMask')toggleMobileMore(false)">
+  <div class="mobile-more-sheet">
+    <div class="mobile-more-head">
+      <span>更多功能</span>
+      <button class="btn sm" onclick="toggleMobileMore(false)">✕ 关闭</button>
+    </div>
+    <div class="mobile-more-grid">
+      <button data-tab="checkin" onclick="switchTab('checkin')">签到任务</button>
+      <button data-tab="models" onclick="switchTab('models')">模型路由</button>
+      <button data-tab="settings" onclick="switchTab('settings')">设置日志</button>
+    </div>
+    <div class="mobile-more-actions">
+      <div class="theme-pills">
+        <button class="theme-pill active" data-theme="green" onclick="applyTheme('green')">green</button>
+        <button class="theme-pill" data-theme="amber" onclick="applyTheme('amber')">amber</button>
+        <button class="theme-pill" data-theme="cyan" onclick="applyTheme('cyan')">cyan</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" onclick="toggleMobileMore(false);refreshAll()">↻ 刷新</button>
+        <button class="btn sm danger" onclick="toggleMobileMore(false);logoutPanel()">退出</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 const THEMES = {
@@ -1470,10 +1835,36 @@ async function changePanelPassword(){
   } catch(e){ toast(e.message, true); }
 }
 
+function toggleMobileMore(open){
+  const mask = document.getElementById('mobileMoreMask');
+  if (!mask) return;
+  mask.classList.toggle('open', !!open);
+}
+
+function syncMobileNav(tab){
+  const moreTabs = { checkin: '签到', models: '模型', settings: '设置' };
+  document.querySelectorAll('#mobileBottomNav button[data-tab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.querySelectorAll('#mobileMoreMask button[data-tab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  const moreBtn = document.getElementById('mobileMoreBtn');
+  const moreLbl = document.getElementById('mobileMoreLabel');
+  if (moreBtn && moreLbl){
+    const isMore = !!moreTabs[tab];
+    moreBtn.classList.toggle('active', isMore);
+    moreLbl.textContent = isMore ? moreTabs[tab] : '更多';
+  }
+}
+
 function switchTab(tab){
+  toggleMobileMore(false);
   document.querySelectorAll('.nav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  syncMobileNav(tab);
   document.querySelectorAll('.panel-section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tab));
   document.getElementById('sbPath').textContent = '~/autoclaw2api/' + tab;
+  if (window.innerWidth <= 768) window.scrollTo({ top: 0, behavior: 'instant' });
   if (tab === 'overview') loadOverview();
   if (tab === 'accounts') { loadProxies(); loadMihomoStatus(); loadAccounts(); }
   if (tab === 'proxies') { loadMihomoStatus(); loadProxies(); }
@@ -1523,8 +1914,57 @@ function renderProxyStatusDot(n){
   }
 }
 
+function isAndroidApp(){
+  return typeof window.AutoClawAndroid === 'object' && window.AutoClawAndroid !== null;
+}
+
+function openExternalUrl(url){
+  if (!url) return;
+  if (isAndroidApp() && typeof window.AutoClawAndroid.openExternalUrl === 'function'){
+    window.AutoClawAndroid.openExternalUrl(url);
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
+function handleExternalAnchorClick(el){
+  const href = el && el.href ? el.href : '';
+  if (isAndroidApp() && href){
+    openExternalUrl(href);
+    return false;
+  }
+  return true;
+}
+
 function copyText(txt){
-  navigator.clipboard.writeText(txt).then(() => toast('已复制到剪贴板')).catch(() => toast('复制失败，请手动选中复制', true));
+  const value = String(txt ?? '');
+  if (isAndroidApp() && typeof window.AutoClawAndroid.copyText === 'function'){
+    try {
+      window.AutoClawAndroid.copyText(value);
+      return;
+    } catch(_){}
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(value).then(() => toast('已复制到剪贴板')).catch(() => fallbackCopyText(value));
+    return;
+  }
+  fallbackCopyText(value);
+}
+
+function fallbackCopyText(value){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok){ toast('已复制到剪贴板'); return; }
+  } catch(_){}
+  toast('复制失败，请手动选中复制', true);
 }
 
 async function loadOverview(){
@@ -1533,7 +1973,7 @@ async function loadOverview(){
     const st = d.stats || {};
     const ps = d.proxy_stats || {};
     const ms = d.mihomo_stats || {};
-    document.getElementById('hdrVersion').textContent = d.version || 'v1.1.0';
+    document.getElementById('hdrVersion').textContent = d.version || 'v1.3.0';
     document.getElementById('stTotal').textContent = st.total || 0;
     document.getElementById('stRegionSplit').textContent = `国内 ${st.cn_total||0} / 国际 ${st.global_total||0}`;
     document.getElementById('stReady').textContent = st.ready_total || 0;
@@ -2832,7 +3272,7 @@ async function requestOAuthAuthURL(provider, captchaParam){
     document.getElementById('oauthOpenLink').href = res.auth_url;
     document.getElementById('oauthAuthUrlBox').style.display = 'block';
     statusEl.innerHTML = '<span class="ok">' + esc(res.message) + '</span>';
-    window.open(res.auth_url, '_blank', 'noopener');
+    openExternalUrl(res.auth_url);
     return true;
   } catch(e){
     statusEl.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
@@ -3100,7 +3540,12 @@ async function refreshAll(){
   await Promise.all([loadOverview(), loadAccounts(), loadProxies()]);
 }
 
+if (isAndroidApp()){
+  document.documentElement.classList.add('is-android-app');
+  document.body.classList.add('is-android-app');
+}
 applyTheme(currentTheme);
+syncMobileNav('overview');
 checkPanelAuthAndBoot();
 setInterval(() => {
   if (document.getElementById('authGate').classList.contains('open')) return;
