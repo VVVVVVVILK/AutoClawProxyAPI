@@ -5,13 +5,21 @@
 > **⚠️ 重要合规提示**：本项目仅限个人学习与技术研究使用，严禁用于任何商业售卖、API 转售、有偿代搭、代充代刷、公开/收费共享池或任何违反上游平台服务条款与法律法规的用途。下载、编译或使用本项目即表示您已阅读并同意文末[免责声明](#免责声明)。
 
 - **作者**：`VILK`
-- **版本**：`v1.3.1`
+- **版本**：`v1.3.2`
 - **许可证**：[MIT License](LICENSE)
 - **技术栈**：Go 1.24+ 纯标准库（零第三方运行时依赖，不启用 CGO，单页控制台使用 `go:embed` 内嵌）
 
 ---
 
-## 更新日志（v1.3.1）
+## 更新日志（v1.3.2）
+
+- **每日签到迁移到新版钱包卡片接口**：适配 AutoClaw 官方 2.8.3 客户端的新签到入口，由旧的 `/autoclaw-proxy/proxy/autoclaw-task-complete` 单接口改为 `GET /asset-operation/api/v2/checkin/card` 查询状态、`POST /asset-operation/api/v2/checkin/claim` 领取；领取请求携带唯一 `client_request_id`，支持已领取、处理中、未开放等状态的幂等判断，未开放或处理中会记为“跳过”而不是误报失败，签到历史同时显示跳过状态与到账积分。
+- **客户端协议统一升级到官方 2.8.3**：对话、Anthropic Messages、模型目录、余额查询、Token 续期、OAuth 与签到统一使用 2.8.3 客户端指纹，不再保留 1.18.5 与 2.8.3 混用的旧逻辑；Linux 等平台按官方行为不再发送 X-Tm，同时移除旧版 X-Harness-Type 等废弃头。
+- **对话网关请求头对齐新版**：对话类请求改用 X-Authorization 传递令牌，补齐 X-Request-Id、X-Trace-Id、X-Session-Id、X-Query-Id、X-Client-Type 等字段，并将 x_trace_id 改为官方固定的 `autoclaw-desktop`，避免新网关校验失败。
+- **Token 续期增加官方回退**：当 `/userapi/v1/refresh` 返回业务码 400002 时，自动改走 `/userapi/v1/agent-refresh`，续期成功的令牌会无损写回原凭证文件。
+- **测试同步更新**：更新请求头与签到相关断言，并新增续期回退测试，全部自动化测试通过。
+
+### 历史版本（v1.3.1）
 
 - **全模型深度思考开关与推理档位**：控制台「模型路由」新增一键式 **「关闭 / 最低思考 · 轻量 low · 深度 high · 最高 max · 跟随上游（默认）」** 档位切换，实时热生效；同时支持模型名后缀 `-nothink` / `-think-low` / `-think-high` / `-think-max` / `-think` 与请求体 `thinking` / `reasoning_effort` 参数按次覆盖。
 - **Auto 系列真 0 思考通道（`zai_auto` / `zai_auto-fast`）**：AutoClaw 上游服务端仅 Anthropic（Claude）格式（`/autoclaw-proxy/proxy/autoclaw/v1/messages` + `thinking: {"type":"disabled"}`）支持关闭思考，直连上游 OpenAI 格式无法关闭；本网关在内部自动完成双向格式转换，选「关闭 / 最低思考」后客户端继续使用 **OpenAI Chat / OpenAI Responses / Anthropic（Claude）** 任意入口格式均可实现真正 0 思考秒回（含流式、非流式与 `tool_calls`），无需手动修改客户端格式。

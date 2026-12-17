@@ -492,6 +492,7 @@ func (e *Engine) CheckinAccount(ctx context.Context, id, source string) CheckinR
 
 	if outcome.AlreadyCompleted {
 		rec.Status = "already"
+		rec.Points = outcome.Points
 		rec.Message = outcome.Message
 		// 已签时顺带补一次登录活跃上报，确保当日活跃奖励触发
 		if errAct := protocol.ReportLoginActive(ctx, client, baseURL, acc.Cred.AccessToken, acc.Cred.DeviceID); errAct == nil {
@@ -507,6 +508,9 @@ func (e *Engine) CheckinAccount(ctx context.Context, id, source string) CheckinR
 		}
 		// 签到成功后刷新一次余额
 		_, _ = e.RefreshAccountBalanceWithTrigger(ctx, acc.ID, "checkin")
+	} else if outcome.Skipped {
+		rec.Status = "skipped"
+		rec.Message = outcome.Message
 	} else {
 		rec.Status = "failed"
 		rec.Message = outcome.Message

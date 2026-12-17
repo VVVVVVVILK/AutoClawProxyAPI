@@ -237,7 +237,7 @@ func downloadToFile(ctx context.Context, client *http.Client, rawURL, partPath s
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "AutoClaw2API/1.3.1")
+	req.Header.Set("User-Agent", "AutoClaw2API/1.3.2")
 	resp, err := client.Do(req)
 	if err != nil {
 		return err

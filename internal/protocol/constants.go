@@ -39,31 +39,43 @@ const (
 	PathChat              = "/autoclaw-proxy/proxy/autoclaw/v1/chat/completions"
 	PathAnthropicMessages = "/autoclaw-proxy/proxy/autoclaw/v1/messages"
 	PathModelsConfig      = "/autoclaw-proxy/proxy/autoclaw-model-config"
-	PathRefreshToken     = "/userapi/v1/refresh"
-	PathWallets          = "/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"
-	PathDailyCheckin     = "/autoclaw-proxy/proxy/autoclaw-task-complete"
-	PathUserInfo         = "/userapi/v1/user-info"
-	PathSMSSendCode      = "/userapi/v1/agent-send-code"
-	PathSMSLogin         = "/userapi/v1/agent-login/" // 末尾斜杠必须保留
-	PathOAuthCaptchaConf = "/userapi/overseasv1/oauth-captcha-config"
-	PathOAuthURLZai      = "/userapi/overseasv1/zai-oauth-url"
-	PathOAuthURLGoogle   = "/userapi/overseasv1/google-oauth-url"
-	PathOAuthLoginZai    = "/userapi/overseasv1/zai-oauth-login"
-	PathOAuthLoginGoogle = "/userapi/overseasv1/google-oauth-login"
+	PathRefreshToken      = "/userapi/v1/refresh"
+	PathRefreshTokenAgent = "/userapi/v1/agent-refresh"
+	PathWallets           = "/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"
+	PathCheckinCard       = "/asset-operation/api/v2/checkin/card"
+	PathCheckinClaim      = "/asset-operation/api/v2/checkin/claim"
+	PathUserInfo          = "/userapi/v1/user-info"
+	PathSMSSendCode       = "/userapi/v1/agent-send-code"
+	PathSMSLogin          = "/userapi/v1/agent-login/" // 末尾斜杠必须保留
+	PathOAuthCaptchaConf  = "/userapi/overseasv1/oauth-captcha-config"
+	PathOAuthURLZai       = "/userapi/overseasv1/zai-oauth-url"
+	PathOAuthURLGoogle    = "/userapi/overseasv1/google-oauth-url"
+	PathOAuthLoginZai     = "/userapi/overseasv1/zai-oauth-login"
+	PathOAuthLoginGoogle  = "/userapi/overseasv1/google-oauth-login"
 )
 
 // 官方客户端协议签名与指纹常量。
 const (
 	AuthAppID      = "100003"
 	AuthSignSecret = "38d2391985e2369a5fb8227d8e6cd5e5"
-	ClientVersion  = "1.18.5"
+	ClientVersion  = "2.8.3"
 	ClientUA       = "AutoClaw/" + ClientVersion
+
+	// CheckinClientVersion 是签到 v2 接口对应的官方客户端版本，与运行时版本保持一致。
+	CheckinClientVersion = ClientVersion
+	CheckinClientUA      = "AutoClaw/" + CheckinClientVersion
 
 	BizCodeNotLoggedIn = 410000
 	BizCodeAuthExpired = 400000
 
 	// BizCodeModelQuotaExhausted 表示上游单个模型的免费额度已耗尽（需订阅会员继续使用）。
 	BizCodeModelQuotaExhausted = 810000
+
+	// 签到 v2 业务码（来自官方 2.8.3 客户端 checkin 模块）。
+	BizCodeCheckinNotEligible         = 650301
+	BizCodeCheckinProcessing          = 650302
+	BizCodeCheckinIdentityUnavailable = 650303
+	BizCodeCheckinAlreadyClaimed      = 650304
 
 	// DefaultTokenTTL 是上游未显式返回 expires_in 时的令牌保守有效时长（28 天）。
 	DefaultTokenTTL = 28 * 24 * time.Hour
@@ -136,6 +148,22 @@ func RandomHex(hexLen int) string {
 	return s
 }
 
+// RandomUUID 生成标准 36 字节小写 UUID v4，用于签到请求的 X-Request-ID 与 client_request_id。
+func RandomUUID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		h := RandomHex(32)
+		for len(h) < 32 {
+			h += "0"
+		}
+		return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	h := hex.EncodeToString(b[:])
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+}
+
 func formatBearer(token string) string {
 	t := strings.TrimSpace(token)
 	if t == "" {
@@ -147,34 +175,58 @@ func formatBearer(token string) string {
 	return "Bearer " + t
 }
 
-func desktopTM() string {
-	if runtime.GOOS == "windows" {
+// managedPlatformTM 返回 identity_gateway 官方客户端使用的 X-Tm 取值。
+// 官方 2.8.3 仅在 macOS 与 Windows 上设置该头，Linux 等平台不发送，避免与环境栈不一致。
+func managedPlatformTM() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return "mac"
+	case "windows":
 		return "win"
+	default:
+		return ""
 	}
-	return "linux"
 }
 
-// AttachChatHeaders 设置对话补全专用请求头（第一套独立请求头）。
-// 携带双通道 Bearer、X-Request-Model、桌面端 mac 指纹与同源 16 位随机链路标识。
-func AttachChatHeaders(req *http.Request, token, model string) {
-	traceID := RandomHex(16)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json, text/plain, */*")
+// chatSessionID 模拟官方 2.8.3 客户端一次进程生命周期内的会话标识。
+var chatSessionID = RandomUUID()
+
+// attachIdentityHeaders 设置官方 2.8.3 identity_gateway 通用请求头。
+func attachIdentityHeaders(req *http.Request, token string) {
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
+	req.Header.Set("Accept", "*/*")
 	req.Header.Set("User-Agent", ClientUA)
-	req.Header.Set("X-Tm", "mac")
 	req.Header.Set("X-Version", ClientVersion)
+	if tm := managedPlatformTM(); tm != "" {
+		req.Header.Set("X-Tm", tm)
+	}
 	req.Header.Set("X-Product", SourceID)
 	req.Header.Set("X-Channel", "official")
 	req.Header.Set("X-Lang", "zh-CN")
-	req.Header.Set("X-Client-Type", "pc")
-	req.Header.Set("X-Trace-Id", traceID)
-	req.Header.Set("x_trace_id", traceID)
+	req.Header.Set("X-Auth-Appid", AuthAppID)
+	req.Header.Set("X-Auth-TimeStamp", ts)
+	req.Header.Set("X-Auth-Sign", CalcAuthSign(ts))
 	if b := formatBearer(token); b != "" {
 		req.Header.Set("Authorization", b)
-		req.Header.Set("X-Authorization", b)
 	}
-	if m := strings.TrimSpace(model); m != "" {
-		req.Header.Set("X-Request-Model", m)
+}
+
+// AttachChatHeaders 设置对话补全专用请求头（managed_model_gateway，官方 2.8.3 客户端指纹）。
+func AttachChatHeaders(req *http.Request, token, model string) {
+	attachIdentityHeaders(req, token)
+	req.Header.Del("Authorization")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	traceID := RandomUUID()
+	req.Header.Set("X-Trace-Id", traceID)
+	req.Header.Set("X-Request-Id", traceID)
+	req.Header.Set("X-Request-Model", model)
+	req.Header.Set("X-Client-Type", "pc")
+	req.Header.Set("x_trace_id", "autoclaw-desktop")
+	req.Header.Set("X-Session-Id", chatSessionID)
+	req.Header.Set("X-Query-Id", RandomUUID())
+	if b := formatBearer(token); b != "" {
+		req.Header.Set("X-Authorization", b)
 	}
 }
 
@@ -191,50 +243,26 @@ func AttachAnthropicHeaders(req *http.Request, token, model string) {
 	}
 }
 
-// AttachUserHeaders 设置 UserAPI 业务请求头（第二套独立请求头）。
-// 用于 Token 刷新、余额查询、每日签到、活跃上报、模型配置与国内短信登录。
-func AttachUserHeaders(req *http.Request, token string) {
-	ts := strconv.FormatInt(time.Now().Unix(), 10)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "*/*")
-	req.Header.Set("User-Agent", ClientUA)
-	req.Header.Set("X-Version", ClientVersion)
-	req.Header.Set("X-Tm", desktopTM())
-	req.Header.Set("X-Product", SourceID)
-	req.Header.Set("X-Client-Type", "pc")
-	req.Header.Set("X-Harness-Type", "zcode")
-	req.Header.Set("X-Channel", "official")
-	req.Header.Set("X-Lang", "zh-CN")
-	req.Header.Set("X-Auth-Appid", AuthAppID)
-	req.Header.Set("X-Auth-TimeStamp", ts)
-	req.Header.Set("X-Auth-Sign", CalcAuthSign(ts))
-	req.Header.Set("X-Trace-Id", RandomHex(16))
-	if b := formatBearer(token); b != "" {
-		req.Header.Set("Authorization", b)
+// AttachCheckinHeaders 设置签到 v2 专用请求头（identity_gateway，官方 2.8.3 客户端指纹）。
+// 与普通 identity 头不同：这里必须携带每次请求唯一的 X-Request-ID。
+func AttachCheckinHeaders(req *http.Request, token, requestID string) {
+	if strings.TrimSpace(requestID) == "" {
+		requestID = RandomUUID()
 	}
+	attachIdentityHeaders(req, token)
+	req.Header.Set("X-Request-ID", requestID)
 }
 
-// AttachOAuthHeaders 设置国际版 OAuth 专用请求头（第三套独立请求头）。
-// 固定 X-Tm: linux 并携带签名与官方 UA，避免触发风控 WAF 405 拦截。
-func AttachOAuthHeaders(req *http.Request, token string) {
-	ts := strconv.FormatInt(time.Now().Unix(), 10)
+// AttachUserHeaders 设置 UserAPI 业务请求头（identity_gateway，官方 2.8.3 客户端指纹）。
+func AttachUserHeaders(req *http.Request, token string) {
+	attachIdentityHeaders(req, token)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "*/*")
-	req.Header.Set("User-Agent", ClientUA)
-	req.Header.Set("X-Version", ClientVersion)
-	req.Header.Set("X-Tm", "linux")
-	req.Header.Set("X-Product", SourceID)
-	req.Header.Set("X-Client-Type", "pc")
-	req.Header.Set("X-Harness-Type", "zcode")
-	req.Header.Set("X-Channel", "official")
-	req.Header.Set("X-Lang", "zh-CN")
-	req.Header.Set("X-Auth-Appid", AuthAppID)
-	req.Header.Set("X-Auth-TimeStamp", ts)
-	req.Header.Set("X-Auth-Sign", CalcAuthSign(ts))
-	req.Header.Set("X-Trace-Id", RandomHex(16))
-	if b := formatBearer(token); b != "" {
-		req.Header.Set("Authorization", b)
-	}
+}
+
+// AttachOAuthHeaders 设置国际版 OAuth 专用请求头（identity_gateway，官方 2.8.3 客户端指纹）。
+func AttachOAuthHeaders(req *http.Request, token string) {
+	attachIdentityHeaders(req, token)
+	req.Header.Set("Content-Type", "application/json")
 }
 
 // ParseJWTClaims 尝试解析 JWT 令牌载荷（非 JWT 时返回 nil）。

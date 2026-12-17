@@ -794,7 +794,7 @@ body.is-android-app .term{border:none;border-radius:0;box-shadow:none}
       <span class="dot" style="background:#27c93f"></span>
       <span class="t">autoclaw2api: ~/gateway — zsh</span>
       <div class="right">
-        <span id="hdrVersion">v1.3.1</span>
+        <span id="hdrVersion">v1.3.2</span>
         <div class="theme-pills">
           <button class="theme-pill active" data-theme="green" onclick="applyTheme('green')">green</button>
           <button class="theme-pill" data-theme="amber" onclick="applyTheme('amber')">amber</button>
@@ -2000,7 +2000,7 @@ async function loadOverview(){
     const st = d.stats || {};
     const ps = d.proxy_stats || {};
     const ms = d.mihomo_stats || {};
-    document.getElementById('hdrVersion').textContent = d.version || 'v1.3.1';
+    document.getElementById('hdrVersion').textContent = d.version || 'v1.3.2';
     if (d.thinking) renderThinkingUI(d.thinking);
     document.getElementById('stTotal').textContent = st.total || 0;
     document.getElementById('stRegionSplit').textContent = `国内 ${st.cn_total||0} / 国际 ${st.global_total||0}`;
@@ -2078,7 +2078,7 @@ async function loadAccounts(){
     tbody.innerHTML = cachedAccounts.map(a => {
       const regBadge = a.region === 'global' ? '<span class="badge global">Global</span>' : '<span class="badge cn">CN</span>';
       const bal = a.balance_known ? `<span class="ok">${Math.round(a.balance).toLocaleString()}</span>` : '<span class="dim">—</span>';
-      const ci = a.checked_in_today ? '<span class="ok">● 已签</span>' : (a.checkin_status === 'failed' ? `<span class="err" title="${esc(a.checkin_msg)}">✕ 失败</span>` : '<span class="dim">○ 待签</span>');
+      const ci = a.checked_in_today ? '<span class="ok">● 已签</span>' : (a.checkin_status === 'failed' ? `<span class="err" title="${esc(a.checkin_msg)}">✕ 失败</span>` : (a.checkin_status === 'skipped' ? `<span class="warn" title="${esc(a.checkin_msg)}">◌ 跳过</span>` : '<span class="dim">○ 待签</span>'));
       const routeTxt = (a.proxy_route && a.proxy_route.summary) ? a.proxy_route.summary : '继承区域 → 直连';
       return `<tr>
         <td><input type="checkbox" class="acc-chk" value="${esc(a.id)}"></td>
@@ -2980,6 +2980,7 @@ async function loadCheckinHistory(){
       tbody.innerHTML = '<tr><td colspan="8" class="dim">暂无签到历史记录</td></tr>';
       return;
     }
+    const stLabels = { done: '成功', already: '已签', skipped: '跳过', failed: '失败' };
     tbody.innerHTML = list.map(r => {
       const stCls = r.status === 'done' || r.status === 'already' ? 'ok' : (r.status === 'failed' ? 'err' : 'dim');
       return `<tr>
@@ -2987,7 +2988,7 @@ async function loadCheckinHistory(){
         <td class="hl">${esc(r.account_label || r.account_id)}</td>
         <td>${r.region === 'global' ? '<span class="badge global">Global</span>' : '<span class="badge cn">CN</span>'}</td>
         <td>${r.source === 'auto' ? '自动定时' : '手动触发'}</td>
-        <td class="${stCls}">${esc(r.status)}</td>
+        <td class="${stCls}">${esc(stLabels[r.status] || r.status)}</td>
         <td>${r.points > 0 ? '+' + r.points : '0'}</td>
         <td>${r.active_reported ? '<span class="ok">已上报</span>' : '<span class="dim">—</span>'}</td>
         <td>${esc(r.message)}</td>
