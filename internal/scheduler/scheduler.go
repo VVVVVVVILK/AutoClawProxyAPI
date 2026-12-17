@@ -507,6 +507,9 @@ func (e *Engine) CheckinAccount(ctx context.Context, id, source string) CheckinR
 		}
 		// 签到成功后刷新一次余额
 		_, _ = e.RefreshAccountBalanceWithTrigger(ctx, acc.ID, "checkin")
+	} else if outcome.Skipped {
+		rec.Status = "skipped"
+		rec.Message = outcome.Message
 	} else {
 		rec.Status = "failed"
 		rec.Message = outcome.Message

@@ -39,17 +39,18 @@ const (
 	PathChat              = "/autoclaw-proxy/proxy/autoclaw/v1/chat/completions"
 	PathAnthropicMessages = "/autoclaw-proxy/proxy/autoclaw/v1/messages"
 	PathModelsConfig      = "/autoclaw-proxy/proxy/autoclaw-model-config"
-	PathRefreshToken     = "/userapi/v1/refresh"
-	PathWallets          = "/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"
-	PathDailyCheckin     = "/autoclaw-proxy/proxy/autoclaw-task-complete"
-	PathUserInfo         = "/userapi/v1/user-info"
-	PathSMSSendCode      = "/userapi/v1/agent-send-code"
-	PathSMSLogin         = "/userapi/v1/agent-login/" // 末尾斜杠必须保留
-	PathOAuthCaptchaConf = "/userapi/overseasv1/oauth-captcha-config"
-	PathOAuthURLZai      = "/userapi/overseasv1/zai-oauth-url"
-	PathOAuthURLGoogle   = "/userapi/overseasv1/google-oauth-url"
-	PathOAuthLoginZai    = "/userapi/overseasv1/zai-oauth-login"
-	PathOAuthLoginGoogle = "/userapi/overseasv1/google-oauth-login"
+	PathRefreshToken      = "/userapi/v1/refresh"
+	PathWallets           = "/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"
+	PathCheckinCard       = "/asset-operation/api/v2/checkin/card"
+	PathCheckinClaim      = "/asset-operation/api/v2/checkin/claim"
+	PathUserInfo          = "/userapi/v1/user-info"
+	PathSMSSendCode       = "/userapi/v1/agent-send-code"
+	PathSMSLogin          = "/userapi/v1/agent-login/" // 末尾斜杠必须保留
+	PathOAuthCaptchaConf  = "/userapi/overseasv1/oauth-captcha-config"
+	PathOAuthURLZai       = "/userapi/overseasv1/zai-oauth-url"
+	PathOAuthURLGoogle    = "/userapi/overseasv1/google-oauth-url"
+	PathOAuthLoginZai     = "/userapi/overseasv1/zai-oauth-login"
+	PathOAuthLoginGoogle  = "/userapi/overseasv1/google-oauth-login"
 )
 
 // 官方客户端协议签名与指纹常量。
@@ -64,6 +65,16 @@ const (
 
 	// BizCodeModelQuotaExhausted 表示上游单个模型的免费额度已耗尽（需订阅会员继续使用）。
 	BizCodeModelQuotaExhausted = 810000
+
+	// CheckinClientVersion 是签到 v2 接口对应的官方客户端版本（钱包内签到卡片）。
+	CheckinClientVersion = "2.8.3"
+	CheckinClientUA      = "AutoClaw/" + CheckinClientVersion
+
+	// 签到 v2 业务码（来自官方 2.8.3 客户端 checkin 模块）。
+	BizCodeCheckinNotEligible         = 650301
+	BizCodeCheckinProcessing          = 650302
+	BizCodeCheckinIdentityUnavailable = 650303
+	BizCodeCheckinAlreadyClaimed      = 650304
 
 	// DefaultTokenTTL 是上游未显式返回 expires_in 时的令牌保守有效时长（28 天）。
 	DefaultTokenTTL = 28 * 24 * time.Hour
@@ -136,6 +147,22 @@ func RandomHex(hexLen int) string {
 	return s
 }
 
+// RandomUUID 生成标准 36 字节小写 UUID v4，用于签到请求的 X-Request-ID 与 client_request_id。
+func RandomUUID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		h := RandomHex(32)
+		for len(h) < 32 {
+			h += "0"
+		}
+		return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	h := hex.EncodeToString(b[:])
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+}
+
 func formatBearer(token string) string {
 	t := strings.TrimSpace(token)
 	if t == "" {
@@ -188,6 +215,45 @@ func AttachAnthropicHeaders(req *http.Request, token, model string) {
 	}
 	if rawTok != "" {
 		req.Header.Set("x-api-key", rawTok)
+	}
+}
+
+// managedPlatformTM 返回 identity_gateway 官方客户端使用的 X-Tm 取值。
+// 官方 2.8.3 仅在 macOS 与 Windows 上设置该头，Linux 等平台不发送，避免与环境栈不一致。
+func managedPlatformTM() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return "mac"
+	case "windows":
+		return "win"
+	default:
+		return ""
+	}
+}
+
+// AttachCheckinHeaders 设置签到 v2 专用请求头（identity_gateway，官方 2.8.3 客户端指纹）。
+// 与普通 UserAPI 头不同：版本为 2.8.3、不带旧版 X-Client-Type/X-Harness-Type，
+// 且必须携带每次请求唯一的 X-Request-ID。
+func AttachCheckinHeaders(req *http.Request, token, requestID string) {
+	if strings.TrimSpace(requestID) == "" {
+		requestID = RandomUUID()
+	}
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
+	req.Header.Set("Accept", "*/*")
+	req.Header.Set("User-Agent", CheckinClientUA)
+	req.Header.Set("X-Version", CheckinClientVersion)
+	if tm := managedPlatformTM(); tm != "" {
+		req.Header.Set("X-Tm", tm)
+	}
+	req.Header.Set("X-Product", SourceID)
+	req.Header.Set("X-Channel", "official")
+	req.Header.Set("X-Lang", "zh-CN")
+	req.Header.Set("X-Auth-Appid", AuthAppID)
+	req.Header.Set("X-Auth-TimeStamp", ts)
+	req.Header.Set("X-Auth-Sign", CalcAuthSign(ts))
+	req.Header.Set("X-Request-ID", requestID)
+	if b := formatBearer(token); b != "" {
+		req.Header.Set("Authorization", b)
 	}
 }
 
