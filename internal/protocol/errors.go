@@ -62,6 +62,11 @@ func IsQuotaBizCode(code int64) bool {
 	return code == BizCodeModelQuotaExhausted
 }
 
+// IsPeakBusyBizCode 判断业务码是否为上游高峰期限流码（会话有效，稍后重试即可）。
+func IsPeakBusyBizCode(code int64) bool {
+	return code == BizCodePeakBusy
+}
+
 // errorPhraseRule 定义按响应文本关键词命中后的分级规则。
 type errorPhraseRule struct {
 	kind        ErrorKind
@@ -151,6 +156,18 @@ func ClassifyError(httpStatus int, bizCode int64, body string, retryAfter time.D
 			Message:     msg,
 			RetryAfter:  retryAfter,
 			ModelScoped: true,
+		}
+	}
+
+	// 高峰期限流（810001）随 HTTP 403 返回，但登录会话仍然有效；按限流短冷却处理并允许切号，
+	// 避免落入下方「401/403 → 会话失效」的兜底而被长期暂停调度。
+	if IsPeakBusyBizCode(bizCode) {
+		return &UpstreamError{
+			HTTPStatus: httpStatus,
+			BizCode:    bizCode,
+			Kind:       ErrorKindSoftRate,
+			Message:    msg,
+			RetryAfter: retryAfter,
 		}
 	}
 
