@@ -1017,7 +1017,7 @@ func (s *Server) handleAdminGetUpdate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, s.cachedUpdateStatus())
 		return
 	}
-	writeJSON(w, http.StatusOK, s.updater.Check(r.Context(), false))
+	writeJSON(w, http.StatusOK, s.updater.StatusOrRefresh(r.Context()))
 }
 
 func (s *Server) handleAdminCheckUpdate(w http.ResponseWriter, r *http.Request) {

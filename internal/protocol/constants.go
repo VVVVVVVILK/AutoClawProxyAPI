@@ -74,6 +74,10 @@ const (
 	// BizCodeModelQuotaExhausted 表示上游单个模型的免费额度已耗尽（需订阅会员继续使用）。
 	BizCodeModelQuotaExhausted = 810000
 
+	// BizCodePeakBusy 表示上游高峰期限流（随 HTTP 403 返回，"We're experiencing high demand right now. Please try again shortly…"），
+	// 登录会话本身仍然有效，稍后重试即可恢复，不应按会话失效处理。
+	BizCodePeakBusy = 810001
+
 	// 签到 v2 业务码（来自官方 2.8.3 客户端 checkin 模块）。
 	BizCodeCheckinNotEligible         = 650301
 	BizCodeCheckinProcessing          = 650302
